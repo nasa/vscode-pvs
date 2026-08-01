@@ -2261,6 +2261,11 @@ export function lsPvsVersions (opt?: { version?: string }): string {
 }
 
 /**
+ * Utility function to get the date of a commit
+ * curl -s https://api.github.com/repos/SRI-CSL/PVS/commits | grep '"date"'
+ */
+
+/**
  * Utility function, parses the result of lsPvsVersions
  */
 export function parseLsPvsVersions (str: string): PvsDownloadDescriptor[] {

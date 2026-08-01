@@ -80,7 +80,8 @@ export declare interface PvsVersionDescriptor {
 	"lisp-version": string,
 	"nasalib-version": string,
 	version: string, // this is the original version string returned by pvs
-	"reported-library-paths"?: string[] 
+	"reported-library-paths"?: string[],
+	"build-date"?: string // PVS build date, ISO format (YYYY-MM-DD HH:MM:SS)
 };
 
 export declare interface VSCodePvsVersionDescriptor {

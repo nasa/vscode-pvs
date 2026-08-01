@@ -1221,15 +1221,29 @@ Disclaimer: the logs could contain information about the system, such as name of
             }
         }));
         // prettyprint-expanded
-        context.subscriptions.push(commands.registerCommand("vscode-pvs.prettyprint-expanded", (desc: PvsFile) => {
+        context.subscriptions.push(commands.registerCommand("vscode-pvs.prettyprint-expanded", (desc: PvsFile, keywrd: "THEORY" | "DATATYPE" | "CODATATYPE") => {
             if (desc?.fileName) {
-                this.client.sendRequest(serverRequest.prettyprintExpanded, { file: desc }); // async call
-                this.client.onNotification(serverRequest.prettyprintExpanded, (res: PrettyPrintExpandedResponse) => {
-                    vscodeUtils.previewTextDocument(res.ans.fileName + res.ans.fileExtension, res.ans.fileContent, { 
-                        contextFolder: res.ans.contextFolder, 
-                        viewColumn: vscode.ViewColumn.Beside
+                if (keywrd === "THEORY") {
+                    this.client.sendRequest(serverRequest.prettyprintExpanded, { file: desc }); // async call
+                    this.client.onNotification(serverRequest.prettyprintExpanded, (res: PrettyPrintExpandedResponse) => {
+                        vscodeUtils.previewTextDocument(res.ans.fileName + res.ans.fileExtension, res.ans.fileContent, { 
+                            contextFolder: res.ans.contextFolder, 
+                            viewColumn: vscode.ViewColumn.Beside
+                        });
                     });
-                });
+                } else {
+                    this.client.sendRequest(serverRequest.typecheckFile, { file: desc }); // async call
+                    this.client.onNotification(serverRequest.typecheckFile, (res: { response: PvsResponse, args: PvsFile }) => {
+                        if (!res?.response?.error && res.args?.fileName) {
+                            vscodeUtils.showTextDocument({
+                                ...res.args,
+                                fileName: res.args.fileName + (keywrd === "DATATYPE" ? "_adt" : "_codt")
+                            }, {
+                                viewColumn: vscode.ViewColumn.Beside
+                            });
+                        }
+                    });
+                }
             }
         }));
         // view-as-markdown

@@ -75,10 +75,10 @@ export class PvsCodeLensProvider {
             let codeLens: CodeLens[] = [];
             const content: string = document.txt.replace(utils.commentRegexp, "");
 
-            // typecheck-file | evaluate-in-pvsio | view-as-markdown
+            // typecheck-file
             // use a simple match on the theory declaration, so the commands show up even if the theory does not parse (e.g., because of missing END theoryname)
             if (fileExtension === ".pvs") {
-                const regex: RegExp = new RegExp(utils.theoryRegexp);
+                const regex: RegExp = new RegExp(utils.theoryOrDatatypeRegexp);
                 while (match = regex.exec(content)) {
                     if (match?.length > 1 && match[1]) {
                         const theoryName: string = match[1];
@@ -112,6 +112,39 @@ export class PvsCodeLensProvider {
                                 arguments: [ pvsFile ]
                             }
                         });
+                    }
+                }
+            }
+
+            // evaluate-in-pvsio | view-as-markdown
+            // use a simple match on the theory declaration, so the commands show up even if the theory does not parse (e.g., because of missing END theoryname)
+            if (fileExtension === ".pvs") {
+                const regex: RegExp = new RegExp(utils.theoryRegexp);
+                while (match = regex.exec(content)) {
+                    if (match?.length > 1 && match[1]) {
+                        const theoryName: string = match[1];
+                            
+                        const docUp: string = content.slice(0, match.index + theoryName.length);
+                        const lines: string[] = docUp.split("\n");
+                        const line: number = lines.length - 1;
+                        const character: number = lines[lines.length - 1].indexOf(theoryName);
+                        
+                        const pvsFile: FileDescriptor = {
+                            fileName,
+                            fileExtension,
+                            contextFolder
+                        };
+                        const theory: PvsTheory = {
+                            ...pvsFile,
+                            theoryName, 
+                            line
+                        };
+
+                        // codelens
+                        const range: Range = {
+                            start: { line, character },
+                            end: { line, character: character + theoryName.length }
+                        };
                         codeLens.push({
                             range,
                             command: {
@@ -128,12 +161,46 @@ export class PvsCodeLensProvider {
                                 arguments: [ pvsFile ]
                             }
                         });
+                    }
+                }
+            }
+
+            // prettyprint-expanded
+            // use a simple match on the theory declaration, so the commands show up even if the theory does not parse (e.g., because of missing END theoryname)
+            if (fileExtension === ".pvs") {
+                const regex: RegExp = new RegExp(utils.theoryOrDatatypeRegexp);
+                while (match = regex.exec(content)) {
+                    if (match?.length > 1 && match[1]) {
+                        const theoryName: string = match[1];
+                        const keywrd: string = match[3]?.trim()?.toUpperCase() || "";
+                            
+                        const docUp: string = content.slice(0, match.index + theoryName.length);
+                        const lines: string[] = docUp.split("\n");
+                        const line: number = lines.length - 1;
+                        const character: number = lines[lines.length - 1].indexOf(theoryName);
+                        
+                        const pvsFile: FileDescriptor = {
+                            fileName,
+                            fileExtension,
+                            contextFolder
+                        };
+                        const theory: PvsTheory = {
+                            ...pvsFile,
+                            theoryName, 
+                            line
+                        };
+
+                        // codelens
+                        const range: Range = {
+                            start: { line, character },
+                            end: { line, character: character + theoryName.length }
+                        };
                         codeLens.push({
                             range,
                             command: {
                                 title: "prettyprint-expanded",
                                 command: "vscode-pvs.prettyprint-expanded",
-                                arguments: [ pvsFile ]
+                                arguments: [ pvsFile, keywrd ]
                             }
                         });
                         // add codelens for theory documentation if the theory does not include any doc header

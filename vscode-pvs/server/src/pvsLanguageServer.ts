@@ -862,6 +862,10 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 				response,
 				args: request.file
 			});
+			this.connection?.sendNotification(serverRequest.typecheckFile, {
+				response,
+				args: request.file				
+			});
 
 			// // send diagnostics
 			if (response) {
