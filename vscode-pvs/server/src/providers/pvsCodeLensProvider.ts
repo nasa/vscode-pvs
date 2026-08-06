@@ -43,6 +43,7 @@ import * as utils from '../common/languageUtils';
 import { CopyProofliteRequest, FileDescriptor, FollowLink, GotoFileDescriptor, ProveFormulaRequest, PvsFormula, PvsTheory } from '../common/serverInterface';
 import { PvsLanguageServer } from '../pvsLanguageServer';
 import * as path from 'path';
+import { adtFile } from '../common/fsUtils';
 
 /**
  * codelens provider, renders inline actions in the editor
@@ -77,7 +78,7 @@ export class PvsCodeLensProvider {
 
             // typecheck-file
             // use a simple match on the theory declaration, so the commands show up even if the theory does not parse (e.g., because of missing END theoryname)
-            if (fileExtension === ".pvs") {
+            if (fileExtension === ".pvs" && !adtFile({ fileName, fileExtension })) {
                 const regex: RegExp = new RegExp(utils.theoryOrDatatypeRegexp);
                 while (match = regex.exec(content)) {
                     if (match?.length > 1 && match[1]) {
@@ -118,7 +119,7 @@ export class PvsCodeLensProvider {
 
             // evaluate-in-pvsio | view-as-markdown
             // use a simple match on the theory declaration, so the commands show up even if the theory does not parse (e.g., because of missing END theoryname)
-            if (fileExtension === ".pvs") {
+            if (fileExtension === ".pvs" && !adtFile({ fileName, fileExtension })) {
                 const regex: RegExp = new RegExp(utils.theoryRegexp);
                 while (match = regex.exec(content)) {
                     if (match?.length > 1 && match[1]) {
@@ -167,7 +168,7 @@ export class PvsCodeLensProvider {
 
             // prettyprint-expanded
             // use a simple match on the theory declaration, so the commands show up even if the theory does not parse (e.g., because of missing END theoryname)
-            if (fileExtension === ".pvs") {
+            if (fileExtension === ".pvs" && !adtFile({ fileName, fileExtension })) {
                 const regex: RegExp = new RegExp(utils.theoryOrDatatypeRegexp);
                 while (match = regex.exec(content)) {
                     if (match?.length > 1 && match[1]) {

@@ -754,7 +754,7 @@ export function listSubFolders (contextFolder: string): string[] {
 /**
  * Gets the unencoded version of an encoded components of a descriptor.
  */
-export function decodeURIComponents (desc) {
+export function decodeURIComponents (desc: string | any) {
 	if (desc) {
 		if (typeof desc === "string") {
 			return decodeURIComponent(desc);
@@ -1483,12 +1483,16 @@ export async function readJprfProofFile (fname: string, opt?: { quiet?: boolean 
 			proofFile = JSON.parse(content);
 		} catch (jsonError) {
 			if (!opt.quiet) {
-				console.error(`[fs-utils] Error: Unable to parse proof file ${fname}`, jsonError.message);
+				if (jsonError instanceof Error) {
+					console.error(`[fs-utils] Error: Unable to parse proof file ${fname}`, jsonError.message);
+				}
 				console.error(`[fs-utils] Storing corrupted file content to ${fname}.err`);
 			}
 			// create a backup copy of the corrupted jprf file, because it might get over-written
 			await renameFile(fname, `${fname}.err`);
-			await writeFile(`${fname}.err.msg`, jsonError.message);
+			if (jsonError instanceof Error) {
+				await writeFile(`${fname}.err.msg`, jsonError.message);
+			}
 		} finally {
 			return proofFile;
 		}
@@ -1888,8 +1892,8 @@ export function contextDescriptor2LookUpTable (ctx: PvsContextDescriptor): LookU
 						line: tdesc.line,
 						character: tdesc.character
 					};
-					if(!table[ctx.contextFolder]) { table[ctx.contextFolder] = []; }
-					table[ctx.contextFolder].push(theory);
+					if(!table.folders[ctx.contextFolder]) { table.folders[ctx.contextFolder] = []; }
+					table.folders[ctx.contextFolder].push(theory);
 					table.theories[theory.theoryName] = [ theory ];
 					// compile formulas
 					const fdescs: FormulaDescriptor[] = tdesc.theorems || [];
@@ -2757,4 +2761,14 @@ export async function findAvailablePort(startPort: number = 23456) {
 	} catch (err) {
 		console.error('Error finding existing SSH tunnels:', err);
 	}
+}
+
+/**
+ * Utility function, checks if the file name is an ADT or CDT file
+ */
+export function adtFile (desc: { fileName: string, fileExtension: string }): boolean {
+	if (desc?.fileName && desc.fileExtension === ".pvs") {
+		return desc.fileName.endsWith("_adt") || desc.fileName.endsWith("_codt");
+	}
+	return false;
 }
