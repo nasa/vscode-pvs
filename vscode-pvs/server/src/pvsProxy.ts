@@ -2453,14 +2453,10 @@ export class PvsProxy {
 			pvsLibPaths = pvsLibPathsResponse.result.split("\0").slice(0,-1);
 		}
 
-		let pvsMetaInfo: PvsResponse = await this.lisp(`(pvs-meta-info)`); // await this.pvsRequest("pvs-meta-info");
-		if (pvsMetaInfo?.result) {
-			const regex: RegExp = new RegExp(/build-date.+(\d\d\d\d-\d\d-\d\d\s+\d\d:\d\d:\d\d\s+[+-]\d+)/g);
-			const match: RegExpMatchArray = regex.exec(pvsMetaInfo.result);
-			if (match.length > 1) {
-				const date: Date = new Date(match[1]);
-				console.log(date);
-			}
+		let pvsMetaInfo: { "build-date": string } = await this.pvsMetaInfo();
+		if (pvsMetaInfo && pvsMetaInfo["build-date"]) {
+			const date: Date = new Date(pvsMetaInfo["build-date"]);
+			console.log(date);
 		}
 		
 		this.pvsVersionInfo = {
@@ -2472,6 +2468,23 @@ export class PvsProxy {
 			"build-date": null
 		}
 		return this.pvsVersionInfo;
+	}
+
+	/**
+	 * Utility function, return PVS meta info (version name, date)
+	 */
+	async pvsMetaInfo (): Promise<{ "build-date": string }> {
+		let pvsMetaInfo: PvsResponse = await this.lisp(`(pvs-meta-info)`); // await this.pvsRequest("pvs-meta-info");
+		if (pvsMetaInfo?.result) {
+			const regex: RegExp = new RegExp(/build-date.+(\d\d\d\d-\d\d-\d\d\s+\d\d:\d\d:\d\d\s+[+-]\d+)/g);
+			const match: RegExpMatchArray = regex.exec(pvsMetaInfo.result);
+			if (match.length > 1) {
+				return {
+					"build-date": match[1]
+				};
+			}
+		}
+		return null;
 	}
 
 	//--------------------------------------------------

@@ -40,7 +40,7 @@ import { LanguageClient } from "vscode-languageclient";
 import {
     window, Uri, workspace, ConfigurationTarget, Progress, CancellationToken, 
     ProgressLocation, Terminal, ViewColumn, WebviewPanel, ExtensionContext, env,
-    MessageItem
+    MessageItem, commands
 } from "vscode";
 import {
     serverEvent, sriUrl, serverRequest, PvsDownloadDescriptor, NASALibUrl, 
@@ -48,7 +48,9 @@ import {
     InstallWithProgressRequest, InstallWithProgressResponse, 
     NASALibDownloader, NASALibDownloaderRequest, NASALibDownloaderResponse,
     NASALibGithubFile, ShellCommand, NASALibGithubBranch, ListVersionsWithProgressResponse, ListVersionsWithProgressRequest, PvsVersionDescriptor,
-    pvs8Url
+    pvs8Url,
+    CheckForUpdatesWithProgressRequest,
+    CheckForUpdatesWithProgressResponse
 } from "../common/serverInterface";
 import * as path from 'path';
 import { VSCodePvsStatusBar } from "../views/vscodePvsStatusBar";
@@ -160,6 +162,55 @@ export class VSCodePvsPackageManager {
              };
             this.client.sendRequest(serverRequest.rebootPvsServer, req);
             window.showInformationMessage(`PVS path is ${pvsPath}`);
+        }
+    }
+
+    /**
+     * Check for PVS updates
+     */
+    async checkForUpdatesWithProgress (): Promise<void> {
+        const message: string = `Checking for updates at ${pvs8Url}`;
+        // show dialog with progress
+        await window.withProgress({ location: ProgressLocation.Notification, cancellable: true}, async (progress, token) => {
+            progress.report({ increment: -1, message });
+            token.onCancellationRequested(async () => {
+                // dispose of the dialog
+                return;
+            });
+            // show progress bar
+            this.statusBar.showProgress(message, message);
+            // send request to the server
+            this.client?.sendRequest(serverRequest.checkForUpdatesWithProgress);
+            this.client?.onNotification(serverRequest.checkForUpdatesWithProgress, async (desc: { 
+                req: CheckForUpdatesWithProgressRequest, 
+                res: CheckForUpdatesWithProgressResponse
+            }) => {
+                const msg: string = (desc?.res?.url && desc?.res?.date) ? "New PVS version available!" : "Your PVS is already the latest"
+                progress.report({
+                    increment: 100, // all increments must add up to 100
+                    message: msg
+                });
+                this.statusBar.ready();
+                await this.promptNewVersionAvailable(desc?.res);
+            });
+        });
+    }
+
+    /**
+     * Utility function, asks the user if they want to install a new version of PVS
+     */
+    async promptNewVersionAvailable (desc: { url: string, date: string } | null): Promise<void> {
+        if (desc?.url && desc?.date) {
+            const yesNo: string[] = [ "Yes", "No" ];
+            const msg: string = `New version of PVS released on ${desc.date}. \n\nInstall the new version?`;
+            const ans: string = await window.showInformationMessage(msg, { modal: true }, yesNo[0])
+            if (ans === yesNo[0]) {
+                // install new version
+                commands.executeCommand('vscode-pvs.install-pvs');
+            }
+        } else {
+            const msg: string = `There are currently no updates.\n\nThe latest version of PVS is already installed on your system!`;
+            await window.showInformationMessage(msg, { modal: true });            
         }
     }
 
@@ -327,7 +378,7 @@ export class VSCodePvsPackageManager {
 					if (!fsUtils.fileExists(pvsExecutable) || opt?.update || opt?.force) {
 						this.terminal.log(colorText(`Installing PVS to ${pvsPath}`, PvsColor.blue), { addNewLine: true });
                         const shellCommand: ShellCommand = {
-							cmd: `mkdir -p ${pvsPath} && tar -xf ${desc.fname} -C ${baseFolder}`
+							cmd: `mkdir -p ${pvsPath} && cd ${baseFolder} && tar -xf ${desc.fname} -C ${baseFolder}`
 						};
 						const success: boolean = await this.installWithProgress("PVS", {
 							shellCommand,

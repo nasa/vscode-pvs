@@ -869,7 +869,7 @@ export function getDownloadCommand (url: string, opt?: { out?: string }): ShellC
 	if (cmd) {
 		let args: string[] = (cmd === "curl") ? [ "-L" ] // -L allows curl to follow URL redirect.
 			: [ "--show-progress" ]; // wget automatically follows up to 20 URL redirect. ,"--progress=bar:force"
-		args.push(url);
+		args.push(`"${url}"`); // always protect url with double quotes!
 		if (opt?.out) {
 			if (cmd === "curl") {
 				args.push(`-o ${opt.out}`);
@@ -2241,16 +2241,17 @@ export async function saveSummary (fname: string, theoryName: string, summary: s
 
 /**
  * Utility function, creates the command for downloading the list of pvs versions
- * curl -s https://github.com/SRI-CSL/PVS/releases | grep -m 1 /SRI-CSL/PVS/tree/pvs8.1-master
+ * curl -L "https://github.com/SRI-CSL/PVS/releases" | grep -m 1 /SRI-CSL/PVS/tree/pvs8.1-master
  * 
  */
+export const preferredBranch: string = "master";
 export function lsPvsVersions (opt?: { version?: string }): string {
 	const osName: { version?: string, error?: string } = getOs();
 	if (osName && osName.version) {
-		const preferredVersion: string = opt?.version || "8.1";
-		const shellCommand: ShellCommand = getDownloadCommand(pvs8DownloadUrl);
+		// const preferredVersion: string = opt?.version || "8.1";
+		const shellCommand: ShellCommand = getDownloadCommand(pvs8DownloadUrl + `?q=${preferredBranch}`);
 		if (shellCommand?.cmd) {
-			let lsCommand: string = `${shellCommand.cmd} ${shellCommand.args?.join(" ") }`;
+			let lsCommand: string = `${shellCommand.cmd} ${shellCommand.args?.join(" ")}`;
 			if (shellCommand.cmd === "wget") {
 				lsCommand += " -O- "; // this is needed to redirect the output of wget to stdout, otherwise wget will write a file
 			}

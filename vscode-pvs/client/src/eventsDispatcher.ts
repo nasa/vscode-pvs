@@ -222,10 +222,12 @@ export class EventsDispatcher {
 			}
 		});
 		this.client.onRequest(serverEvent.contextUpdate, (desc: PvsContextDescriptor) => {
-		  console.log(`[${fsUtils.generateTimestamp()}] `+`[eventsDispatcher] responding request ${serverEvent.contextUpdate} - param: ${JSON.stringify(desc)} `); // #DEBUG
-			if (this.workspaceExplorer) {
-				this.workspaceExplorer.updateContextFolder(desc, { theoriesFromActiveFile: this.showTheoriesFromActiveFile });
-			}
+            if (desc) {
+                console.log(`[${fsUtils.generateTimestamp()}] `+`[eventsDispatcher] responding request ${serverEvent.contextUpdate} - param: ${JSON.stringify(desc)} `); // #DEBUG
+                if (this.workspaceExplorer) {
+                    this.workspaceExplorer.updateContextFolder(desc, { theoriesFromActiveFile: this.showTheoriesFromActiveFile });
+                }
+            }
 		});
 		this.client.onRequest(serverEvent.latexTheoriesResponse, (desc: { 
             response: PvsResponse, 
@@ -839,6 +841,9 @@ export class EventsDispatcher {
                 // terminate any prover session
                 this.xterm.dispose();
             }
+        }));
+        context.subscriptions.push(commands.registerCommand("vscode-pvs.check-for-updates", async () => {
+            this.packageManager.checkForUpdatesWithProgress();
         }));
         context.subscriptions.push(commands.registerCommand("vscode-pvs.interrupt-prover", async () => {
             // ask the user confirmation before restarting pvs
@@ -2177,6 +2182,12 @@ Disclaimer: the logs could contain information about the system, such as name of
         this.client.onNotification("server.status.pvs-failure", (params) => {
             if (this.workspaceExplorer.pvsFailureHandler) this.workspaceExplorer.pvsFailureHandler(params);
             for(const handler of this.pvsFailureHandlers){ handler(params)};
+        });
+
+        this.client.onNotification(serverEvent.newVersionAvailable, async (data: { url: string, date: string }) => {
+            console.log(data);
+            // async call
+            this.packageManager?.promptNewVersionAvailable(data);
         });
     }
 }
