@@ -97,7 +97,7 @@ export class PvsProofExplorer {
 	protected pvsLanguageServer: PvsLanguageServer;
 
 	readonly DEBUG_LOG: boolean = false;
-	protected log(...args): void {
+	protected log(...args: string[]): void {
 		if (this.DEBUG_LOG) {
 			console.log(`[${fsUtils.generateTimestamp()}] `+args);
 		}
@@ -2091,7 +2091,7 @@ export class PvsProofExplorer {
 		if (flag && this.root && this.root.getProofStatus() === "proved") {
 			this.root.setProofStatus("unchecked");
 		}
-		// send dirtyflag notification to the client
+		// send dirty flag notification to the client
 		if (this.connection && !this.autoRunFlag) {
 			const evt: ProofEditDidUpdateDirtyFlag = { action: "did-update-dirty-flag", flag: this.dirtyFlag };
 			this.connection.sendNotification(serverEvent.proverEvent, evt);
@@ -3366,12 +3366,12 @@ export class PvsProofExplorer {
 	 */
 	async quitProofAndDiscardScript(opt?: { proofId?: string, notifyClient?: boolean }): Promise<void> {
 		opt = opt || {};
-		this.quitProof(opt);
+		await this.quitProof(opt);
 		const discardResponse : PvsResponse = await this.pvsProxy?.discardProofFromFormula(this.formula, this.proofId);
 		let msg: string = null;
 		const success: boolean = !!(discardResponse?.result);
 		if (!success) {
-			msg = discardResponse?.error?.data?.error_string;
+			msg = discardResponse?.error?.data;
 			console.error(msg);
 		}
 	}
@@ -3713,7 +3713,7 @@ export abstract class ProofItem extends TreeItem {
 		this.notVisited({ internalAction: true });
 	}
 	readonly DEBUG_LOG: boolean = false;
-	protected log(...args): void {
+	protected log(...args: string[]): void {
 		if (this.DEBUG_LOG) {
 			console.log(`[${fsUtils.generateTimestamp()}] `+args);
 		}
