@@ -548,19 +548,18 @@ export class PvsProxy {
 		});
 		this.webSocket.on('close', async () => {
 			console.log(`[${fsUtils.generateTimestamp()}] `+"[pvsProxy.startWebSocket] CLOSE");
-			if (!(this.externalServer || this.remoteActive)) {
-				setTimeout(() => {
-					if (this.pvsServerProcessStatus === ProcessCode.SUCCESS) this.startWebSocket();
-				}, 5000);
-			}
+			setTimeout(() => {
+				if (this.pvsServerProcessStatus === ProcessCode.SUCCESS) this.startWebSocket();
+			}, 5000);
 		});
 		let lib_path_returned = false;
 		let process_code_returned: number;
 		this.webSocket.on('message', async (msg: string) => {
 			const obj = JSON.parse(msg);
 			// Should check for valid JSON-RPC,
-			console.log(`[${fsUtils.generateTimestamp()}] `+'[pvsProxy.startWebSocket] webSocket.on message: ', JSON.stringify(this.pendingRequests)); // debug
-			console.log(`[${fsUtils.generateTimestamp()}] `+'[pvsProxy.startWebSocket]  obj = ', obj); // debug
+			if((this.pendingRequests as object[]).length >0)
+				console.log(`[${fsUtils.generateTimestamp()}] `+'[pvsProxy.startWebSocket] webSocket.on(\'message\') - pending requests: ', JSON.stringify(this.pendingRequests)); // debug
+			console.log(`[${fsUtils.generateTimestamp()}] `+'[pvsProxy.startWebSocket] webSocket.on(\'message\') - message = ', obj); // debug
 			// show some action in the status bar, so the user knows what is going on
 			if (obj?.message && typeof obj.message === "string" 
 					&& !(obj.message.toLocaleLowerCase().includes("parsing") || obj.message.toLocaleLowerCase().includes("parsed"))) { // exclude parsing messages, as these are generated quite often and parsing is almost instantaneous
@@ -801,11 +800,9 @@ export class PvsProxy {
 		});
 		this.interruptConn.on('close', async () => {
 			console.log(`[${fsUtils.generateTimestamp()}] `+"[pvsProxy.startInterruptionWebSocket]  CLOSE");
-			if (!(this.externalServer || this.remoteActive)) {
-				setTimeout(() => {
-					if (this.pvsServerProcessStatus === ProcessCode.SUCCESS) this.startInterruptionWebSocket();
-				}, 5000);
-			}
+			setTimeout(() => {
+				if (this.pvsServerProcessStatus === ProcessCode.SUCCESS) this.startInterruptionWebSocket();
+			}, 5000);
 		});
 		this.interruptConn.on('message', (msg: string) => {
 			const obj = JSON.parse(msg);
