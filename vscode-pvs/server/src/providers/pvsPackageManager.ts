@@ -240,7 +240,7 @@ export class PvsPackageManager {
      * Utility function, returns the list of downloadable PVS versions
      */
     static async listDownloadableVersions (command?: string): Promise<{ versions: string[] }> {
-        // curl -L https://github.com/SRI-CSL/PVS/releases?q=master | grep -m 1 /SRI-CSL/PVS/tree/pvs8.1-master | sed -En 's/.*href="([^"]*)".*/\\1/p'
+        // curl -L "https://github.com/SRI-CSL/PVS/releases?q=master" | grep -m 1 /SRI-CSL/PVS/tree/pvs8.1-master | sed -En 's/.*href="([^"]*)".*/\\1/p'
         const cmd: string = command || fsUtils.lsPvsVersions({ version: "8.1" });
         try {
             const ls: Buffer = execSync(cmd);
