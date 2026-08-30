@@ -657,8 +657,7 @@ export const serverEvent = {
 	pvsNotFound: "pvs.event.pvs-not-found",
 	pvsIncorrectVersion: "pvs.event.pvs-incorrect-version",
 
-	profilerData: "pvs.event.profiler-data",
-	newVersionAvailable: "pvs.event.new-version-available"
+	profilerData: "pvs.event.profiler-data"
 };
 
 export interface RebootPvsServerRequest {
@@ -697,8 +696,12 @@ export interface ListVersionsWithProgressResponse {
 export interface CheckForUpdatesWithProgressRequest {
 };
 export interface CheckForUpdatesWithProgressResponse {
-	url: string,
-	date: string
+	"stable-url": string, // url of the downloadable version of PVS
+	"stable-date": string, // date of the downloadable version of PVS
+	"pvs-build-date": string, // date of the installed version of PVS
+	msg?: string, // optional message
+	action?: "update" | "none", // optional flag indicating whether the provided response is valid
+	silent?: boolean // flag for suppressing notifications when no updates are available
 };
 export type Downloader = "curl" | "wget";
 export type NASALibDownloader = "git" | Downloader;

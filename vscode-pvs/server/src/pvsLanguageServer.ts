@@ -2102,17 +2102,6 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 					// Send version info to the front-end
 					await this.sendPvsServerReadyEvent();
 				}
-				// check if a new version of pvs is available, async call
-				// const checkForUpdates: boolean = !!(await this.connection?.workspace.getConfiguration("pvs.checkForUpdates"));
-				// if (checkForUpdates) {
-				// 	// it may take some time to check for a new version, don't wait for it
-				// 	const currentVersion: { "build-date": string } = await this.pvsProxy?.pvsMetaInfo()
-				// 	PvsPackageManager.checkForUpdates(currentVersion).then((ver: { url: string, date: string }) => {
-				// 		if (ver?.url && ver?.date) {
-				// 			this.connection?.sendNotification(serverEvent.newVersionAvailable, ver);
-				// 		}
-				// 	});
-				// }
 				return result;
 			} else {
 				console.error("[pvs-language-server] Error: PVS path not set");
@@ -2334,8 +2323,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 			}) => {
 				console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.startPvsServer} - param: ${JSON.stringify(request)} `); // #DEBUG
 				// setting the error manager here so I can report errors on starting-up
-				if (!this.pvsErrorManager)
-					this.pvsErrorManager = new PvsErrorManager(this.connection);
+				if (!this.pvsErrorManager) { this.pvsErrorManager = new PvsErrorManager(this.connection); }
 				// this should be called just once at the beginning
 				const success: boolean = await this.startPvsServerRequest(request);
 				if (success) {

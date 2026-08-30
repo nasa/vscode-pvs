@@ -54,7 +54,8 @@ import {
     quickFixAddImportingCommand, VSCodePvsVersionDescriptor, DumpPvsFilesRequest, 
     DumpPvsFilesResponse, UndumpPvsFilesRequest, UndumpPvsFilesResponse, FollowLink,
     TypeCheckFileRequest,
-    PrettyPrintExpandedResponse
+    PrettyPrintExpandedResponse,
+    CheckForUpdatesWithProgressResponse
 } from "./common/serverInterface";
 import { window, commands, ExtensionContext, ProgressLocation, Selection, Uri, workspace } from "vscode";
 import * as vscode from 'vscode';
@@ -829,7 +830,7 @@ export class EventsDispatcher {
         context.subscriptions.push(commands.registerCommand("vscode-pvs.reboot-pvs", async (info?: string) => {
             // ask the user confirmation before restarting pvs
 			const yesNo: string[] = [ "Yes", "No" ];
-			const msg: string = info || `Reboot pvs?\n\nThis action can resolve situations where the server crashed or is not responding.`;
+			const msg: string = info || `Reboot PVS?\n\nThis action can resolve situations where the server crashed or is not responding.`;
 			const ans: string | undefined = await vscode.window.showInformationMessage(msg, { modal: true }, yesNo[0])
 			if (ans === yesNo[0]) {
                 const currentContext: string = vscodeUtils.getRootPath();
@@ -2166,7 +2167,7 @@ Disclaimer: the logs could contain information about the system, such as name of
             if (opt.error_type === "dependency") {
                 vscodeUtils.showDependencyError(msg);
             } else {
-                msg = msg || `pvs-server crashed into Lisp.\nTo continue, you may need to Reboot pvs.`;
+                msg = msg || `pvs-server crashed into Lisp.\nTo continue, you may need to Reboot PVS.`;
                 if (opt.fname) {
                     // msg += `\nThe error occurred while processing file [${opt.fname}](file://${opt.fname})`; // vscode is unable to render marked strings in dialogs
                     msg += `\nThe error occurred while processing file ${opt.fname} ${opt?.method}`;
@@ -2182,12 +2183,6 @@ Disclaimer: the logs could contain information about the system, such as name of
         this.client.onNotification("server.status.pvs-failure", (params) => {
             if (this.workspaceExplorer.pvsFailureHandler) this.workspaceExplorer.pvsFailureHandler(params);
             for(const handler of this.pvsFailureHandlers){ handler(params)};
-        });
-
-        this.client.onNotification(serverEvent.newVersionAvailable, async (data: { url: string, date: string }) => {
-            console.log(data);
-            // async call
-            this.packageManager?.promptNewVersionAvailable(data);
         });
     }
 }

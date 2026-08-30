@@ -243,6 +243,7 @@ export class PvsPackageManager {
         // curl -L "https://github.com/SRI-CSL/PVS/releases?q=master" | grep -m 1 /SRI-CSL/PVS/tree/pvs8.1-master | sed -En 's/.*href="([^"]*)".*/\\1/p'
         const cmd: string = command || fsUtils.lsPvsVersions({ version: "8.1" });
         try {
+            console.log(`[pvs-package-manager] Executing '${cmd}'`);
             const ls: Buffer = execSync(cmd);
             if (ls) {
                 const osName: string = fsUtils.getOs().version;
@@ -264,12 +265,13 @@ export class PvsPackageManager {
      */
     static async checkForUpdates (pvsMetaInfo: { "build-date": string } | null): Promise<CheckForUpdatesWithProgressResponse> {
         const currentVersion: string = pvsMetaInfo?.['build-date'] ? pvsMetaInfo['build-date'] : "N/A";
-        console.log("[pvs-package-manager] Current PVS version: " + currentVersion);
-        const gtNDays = (d1: Date, d2: Date, n: number): boolean => {
-            const days: number = Math.ceil((d1.getTime() - d2.getTime()) / (24 * 3600 * 1000));
-            return days > n;
-        };
-        const N_DAYS: number = 2;
+        const dateCurrentVersion: Date = new Date(currentVersion);
+        console.log("[pvs-package-manager] Current PVS version: " + dateCurrentVersion);
+        // const gtNDays = (d1: Date, d2: Date, n: number): boolean => {
+        //     const days: number = Math.ceil((d1.getTime() - d2.getTime()) / (24 * 3600 * 1000));
+        //     return days > n;
+        // };
+        // const N_DAYS: number = 2;
         const dnl: { versions: string[] } = await PvsPackageManager.listDownloadableVersions()
         console.log(dnl);
         if (dnl?.versions?.length && dnl.versions[0]) {
@@ -277,22 +279,23 @@ export class PvsPackageManager {
             const match: RegExpMatchArray = regex.exec(dnl.versions[0]);
             if (match?.length > 3) {
                 const dateNewVersion: Date = new Date(+match[1], +match[2] - 1, +match[3]);
-                if (pvsMetaInfo) {
-                    console.log("[pvs-package-manager] Date of latest PVS version: " + dateNewVersion);
+                // if (pvsMetaInfo) {
+                    console.log("[pvs-package-manager] Date of latest stable PVS version: " + dateNewVersion);
                     // this is a workaround for now, there is a mismatch between the date indicated 
                     // by pvs-meta-info and the date of the installation file 
                     // (e.g., pvs-meta-info indicates Tue Jun 23 2026 22:38:56 GMT-0400 
                     // but date on the installation file indicates Wed Jun 24 2026 00:00:00 GMT-0400
-                    if (currentVersion === "N/A" || gtNDays(dateNewVersion, new Date(currentVersion), N_DAYS)) {
+                    // if (currentVersion === "N/A" || gtNDays(dateNewVersion, dateCurrentVersion, N_DAYS)) {
                         // new version available
-                        console.log("[pvs-package-manager] New PVS version available to download!");
+                        // console.log("[pvs-package-manager] New PVS version available to download!");
                         console.log(dnl.versions[0]);
                         return {
-                            url: dnl.versions[0], 
-							date: dateNewVersion.toDateString()
+                            "stable-url": dnl.versions[0], 
+							"stable-date": dateNewVersion.toDateString(),
+                            "pvs-build-date": dateCurrentVersion.toDateString()
                         };
-                    }
-                }
+                    // }
+                // }
             }
         }
         return null;

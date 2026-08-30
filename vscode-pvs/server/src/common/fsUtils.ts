@@ -46,7 +46,8 @@ import {
 	ProofFile, ProofNode, ProofStatus, PvsContextDescriptor, PvsDownloadDescriptor,
 	pvsDownloadUrl, PvsFileDescriptor,
 	PvsFormula, PvsTheory, TheoryDescriptor, Downloader, ShellCommand, LookUpTable, PvsTypeDecl, PvsFile, PvsProofState, SFormula,
-	pvs8DownloadUrl
+	pvs8DownloadUrl,
+	CheckForUpdatesWithProgressResponse
 } from '../common/serverInterface';
 import {
 	commentRegexp, endTheoryOrDatatypeRegexp, formulaRegexp, getIcon,
@@ -876,6 +877,8 @@ export function getDownloadCommand (url: string, opt?: { out?: string }): ShellC
 			} else {
 				args.push(`-O ${opt.out}`);
 			}
+		} else {
+			args.push("2>/dev/null"); // this suppresses warnings returned by curl when we are not writing files
 		}
 		return { cmd, args };
 	}
@@ -2772,4 +2775,27 @@ export function adtFile (desc: { fileName: string, fileExtension: string }): boo
 		return desc.fileName.endsWith("_adt") || desc.fileName.endsWith("_codt");
 	}
 	return false;
+}
+
+/**
+ * Utility function, useful to help with checking if a new version of PVS is available
+ */
+export function verifyUpdateInfo (desc: CheckForUpdatesWithProgressResponse): CheckForUpdatesWithProgressResponse {
+	const diff = (newDate: Date, currentDate: Date): number => {
+		const days: number = Math.ceil((newDate.getTime() - currentDate.getTime()) / (24 * 3600 * 1000));
+		return days;
+	};
+	const N_DAYS: number = 2; // this is a workaround - the version reported by PVS through pvs-meta-info may not be identical to the version indicated in the file name
+	const dd: number = (desc && desc["stable-url"] && desc["stable-date"]) ?
+		diff(new Date(desc["stable-date"]), new Date(desc["pvs-build-date"]))
+		: NaN;
+	const msg: string = dd > N_DAYS ? `New PVS version released on ${desc["stable-date"]}\n\n Would you like to install the new version?` 
+		: -dd > N_DAYS ? "Your PVS version is newer than the latest stable!"
+		: isFinite(dd) ? "Your PVS is up to date!"
+		: "Unable to check for PVS updates, please try again later";
+	return {
+		...desc,
+		msg,
+		action: (dd > N_DAYS) ? "update" : "none"
+	};
 }

@@ -60,6 +60,7 @@ import { VSCodePvsEchoTerminal } from "./vscodePvsEchoTerminal";
 import * as os from 'os';
 import { colorText, PvsColor } from "../common/colorUtils";
 import { homedir } from "os";
+import { verifyUpdateInfo } from "../common/fsUtils";
 
 export const errorMsgDownloaderNotPresent: string = `Error: Unable to download the file ('curl' or 'wget' not available). Please install 'curl' or 'wget', as vscode-pvs is unable to perform downloads without them.`; 
 export const errorPvsVersionsNotAvailable: string = `Error: Unable to retrieve information on the PVS versions. Please try again later or proceed with manual installation of PVS.`; 
@@ -168,16 +169,10 @@ export class VSCodePvsPackageManager {
     /**
      * Check for PVS updates
      */
-    async checkForUpdatesWithProgress (): Promise<void> {
+    async checkForUpdatesWithProgress (opt?: { statusBarOnly?: boolean, silent?: boolean }): Promise<void> {
         const message: string = `Checking for updates at ${pvs8Url}`;
-        // show dialog with progress
-        await window.withProgress({ location: ProgressLocation.Notification, cancellable: true}, async (progress, token) => {
-            progress.report({ increment: -1, message });
-            token.onCancellationRequested(async () => {
-                // dispose of the dialog
-                return;
-            });
-            // show progress bar
+        if (opt?.statusBarOnly) {
+            // show progress in status bar
             this.statusBar.showProgress(message, message);
             // send request to the server
             this.client?.sendRequest(serverRequest.checkForUpdatesWithProgress);
@@ -185,32 +180,69 @@ export class VSCodePvsPackageManager {
                 req: CheckForUpdatesWithProgressRequest, 
                 res: CheckForUpdatesWithProgressResponse
             }) => {
-                const msg: string = (desc?.res?.url && desc?.res?.date) ? "New PVS version available!" : "Your PVS is already the latest"
-                progress.report({
-                    increment: 100, // all increments must add up to 100
-                    message: msg
-                });
-                this.statusBar.ready();
-                await this.promptNewVersionAvailable(desc?.res);
+                if (desc) {
+                    const res: CheckForUpdatesWithProgressResponse = verifyUpdateInfo(desc?.res);
+                    await this.promptNewVersionAvailable({
+                        ...res,
+                        silent: !!opt?.silent
+                    });
+                    this.statusBar.ready();
+                } else {
+                    console.log("[vscode-pvs-package-manager] Warning: PVS updates result is null");
+                }
             });
-        });
+        } else {
+            // show progress in status bar
+            this.statusBar.showProgress(message, message);
+            // show dialog with progress
+            await window.withProgress({ location: ProgressLocation.Notification, cancellable: true}, async (progress, token) => {
+                progress.report({ increment: -1, message });
+                token.onCancellationRequested(async () => {
+                    // dispose of the dialog
+                    return;
+                });
+                // send request to the server
+                this.client?.sendRequest(serverRequest.checkForUpdatesWithProgress);
+                this.client?.onNotification(serverRequest.checkForUpdatesWithProgress, async (desc: { 
+                    req: CheckForUpdatesWithProgressRequest, 
+                    res: CheckForUpdatesWithProgressResponse
+                }) => {
+                    if (desc) {
+                        const res: CheckForUpdatesWithProgressResponse = verifyUpdateInfo(desc?.res);
+                        await this.promptNewVersionAvailable({
+                            ...res,
+                            silent: !!opt?.silent
+                        });
+                        this.statusBar.ready();
+                        progress.report({
+                            increment: 100, // all increments must add up to 100
+                            message: res.msg
+                        });
+                    } else {
+                        console.log("[vscode-pvs-package-manager] Warning: PVS updates result is null");
+                    }
+                });
+            });
+        }
     }
 
     /**
      * Utility function, asks the user if they want to install a new version of PVS
      */
-    async promptNewVersionAvailable (desc: { url: string, date: string } | null): Promise<void> {
-        if (desc?.url && desc?.date) {
+    async promptNewVersionAvailable (desc: CheckForUpdatesWithProgressResponse | null): Promise<void> {
+        if (desc && desc["stable-url"] && desc["stable-date"] && desc.action === "update") {
             const yesNo: string[] = [ "Yes", "No" ];
-            const msg: string = `New version of PVS released on ${desc.date}. \n\nInstall the new version?`;
+            const msg: string = desc.msg || `New version of PVS released on ${desc["stable-date"]}. \n\nCurrent PVS installation is dated ${desc["pvs-build-date"]} \n\nInstall the new version?`;
             const ans: string = await window.showInformationMessage(msg, { modal: true }, yesNo[0])
             if (ans === yesNo[0]) {
                 // install new version
                 commands.executeCommand('vscode-pvs.install-pvs');
             }
         } else {
-            const msg: string = `There are currently no updates.\n\nThe latest version of PVS is already installed on your system!`;
-            await window.showInformationMessage(msg, { modal: true });            
+            if (!desc?.silent) {
+                const msg: string = desc?.msg || `There are currently no updates.\n\nThe latest version of PVS is already installed on your system!`;
+                vscodeUtils.showInformationMessage(msg);
+            }
         }
     }
 

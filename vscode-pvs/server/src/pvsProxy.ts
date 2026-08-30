@@ -2465,7 +2465,7 @@ export class PvsProxy {
 			"nasalib-version": nasaLibVersion,
 			version: pvsVersionResponse.result,
 			"reported-library-paths": pvsLibPaths,
-			"build-date": null
+			"build-date": pvsMetaInfo ? pvsMetaInfo["build-date"] : null
 		}
 		return this.pvsVersionInfo;
 	}

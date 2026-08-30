@@ -428,7 +428,7 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 		// create status bar
 		this.statusBar = new VSCodePvsStatusBar(this.client);
 		this.statusBar.activate(this.context);
-		this.statusBar.showProgress("Starting vscode-pvs...");
+		this.statusBar.showProgress("Starting PVS...");
 		
 		// start client, which in turn will also start the server
 		this.client.start();
@@ -438,7 +438,7 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 			// this.client.outputChannel.hide();
 
 			// initialise service providers defined on the client-side
-			this.statusBar.showProgress("Starting VSCode-PVS...");
+			this.statusBar.showProgress("Starting PVS...");
 
 			// start vscode-pvs components
 			this.proofExplorer = new VSCodePvsProofExplorer(this.client, 'proof-explorer-view');
@@ -502,27 +502,23 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 			
 			// add default container file to appopriate path in globalStorage if it doesn't exist and add commands for devcontainer
 			try{
-			const remoteName = env.remoteName;
-			if (!remoteName){
-				setRuntimeEnvContext('other');
-				registerDevContainerCommands(this.context);
-				setDevContainerConfig(this.context);
-			} else {
-				setRuntimeEnvContext(remoteName);
-			}
+				const remoteName = env.remoteName;
+				if (!remoteName){
+					setRuntimeEnvContext('other');
+					registerDevContainerCommands(this.context);
+					setDevContainerConfig(this.context);
+				} else {
+					setRuntimeEnvContext(remoteName);
+				}
 			} catch (error){
 				console.log(error);
 			}
 
 			// start PVS
 			// the server will respond with one of the following events: pvsServerReady, pvsNotPresent, pvsIncorrectVersion
-			var contextFolder;
-			const workspaceFolders = workspace.workspaceFolders;
-			if (workspaceFolders && workspaceFolders.length > 0) {
-				contextFolder = workspaceFolders[0].uri.fsPath;
-			} else {
-				contextFolder = vscodeUtils.getEditorContextFolder();
-			}
+			const contextFolder: string = workspace?.workspaceFolders?.length ?
+				workspace.workspaceFolders[0].uri.fsPath
+					: vscodeUtils.getEditorContextFolder();
 			// console.log(`[${fsUtils.generateTimestamp()}] `+`Context folder: ${contextFolder}`);
 			this.pvsPath = vscodeUtils.getConfiguration("pvs.path");
 			this.alreadySuggestedNASALib = this.alreadySuggestedNASALib && !(this.pvsPath === undefined || this.pvsPath === '');
@@ -541,7 +537,7 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 			commands.executeCommand('setContext', 'pvs-server-active', true);
 			// create handler for pvsServerReady event
 			this.client.onRequest(serverEvent.pvsServerReady, async (info: PvsVersionDescriptor) => {
-			  console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageClient] responding request ${serverEvent.pvsServerReady} - param: ${info} `); // #DEBUG
+				console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageClient] responding request ${serverEvent.pvsServerReady} - param: ${info} `); // #DEBUG
 				// reset other globals
 				vscodeUtils.resetGlobals();
 
@@ -578,6 +574,12 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 						this.client.sendRequest(serverRequest.getContextDescriptor, { contextFolder: folder });
 					}
 				}
+
+				// check for PVS updates
+				setTimeout (() => {
+					this.packageManager.checkForUpdatesWithProgress({ statusBarOnly: true });
+				}, 500);
+
 			});
 			this.client.onRequest("update-token", (token: string) => {
 				context.globalState.update('sessionTokenPVS', token);
