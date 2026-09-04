@@ -1576,7 +1576,6 @@ export class PvsProxy {
 					};
 				}
 			}
-
 			return res;
 		}
 		return null;
@@ -1698,8 +1697,12 @@ export class PvsProxy {
 		return null;
 	}
 
+	/**
+	 * Utility function, starts PVSio evaluator
+	 * @param theory 
+	 */
 	async startPvsIo(theory: PvsTheory): Promise<PvsResponse> {
-		let res: PvsResponse = await this.pvsRequest("pvsio-start", [theory]);
+		const res: PvsResponse = await this.pvsRequest("pvsio-start", [theory]);
 		return res;
 	}
 	/**
@@ -2485,6 +2488,17 @@ export class PvsProxy {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Utility function, generates C code using pvs2c-theory
+	 * @param theoryName
+	 */
+	async pvs2c (desc: PvsTheory): Promise<PvsResponse> {
+		const theoryRef: string = this.theoryRef(desc);
+		let res: PvsResponse = await this.lisp(`(pvs2c-theory "${theoryRef}")`);
+		console.log(res);
+		return res;
 	}
 
 	//--------------------------------------------------

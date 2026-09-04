@@ -900,6 +900,47 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 		}
 	}
 	/**
+	 * PVS2C request handler
+	 */
+	async pvs2cRequest (theory: PvsTheory): Promise<void> {
+		console.log(`[pvsLanguageServer.pvs2cRequest] request: ${JSON.stringify(theory)}`);
+		
+		const mode: string = await this.getMode();
+		if (mode !== "lisp") {
+			return;
+		}
+		if (isPvsFile(theory)) { // can be .pvs .tccs .summary .ppe ... files
+			const file = fsUtils.decodeURIComponents(theory);
+			// only .pvs files should be type checked
+			file.fileExtension = ".pvs";
+			const fname: string = fsUtils.desc2fname(file);
+			// make sure file exists
+			if (!fsUtils.fileExists(fname)) {
+				this.notifyMessage({ msg: `Warning: file ${fname} does not exist. (source: PVS2C)` });
+				return;
+			}
+			const taskId: string = `pvs2c-${fname}`;
+			// send feedback to the front-end
+			this.notifyStartImportantTask({ id: taskId, msg: `Generating C code for ${fname}`, taskName: serverRequest.pvs2c, affectedObject: fname });
+			// parse workspace first, so the front-end is updated with statistics
+			// await this.parseWorkspaceRequest(request); // this could be done in parallel with typechecking -- pvs-server is not able for now tho.
+			// proceed with typechecking
+			const response: PvsResponse = await this.pvsProxy.pvs2c(theory);
+			this.connection?.sendNotification(serverRequest.pvs2c, {
+				response,
+				args: theory				
+			});
+
+			this.notifyEndImportantTask({
+				id: taskId, 
+				msg: response?.result ? `Code for ${theory.fileName}${theory.fileExtension} generated successfully!`
+						: `Unable to generate code for ${theory.fileName}${theory.fileExtension} :/`
+			});
+		} else {
+			console.error("[pvs-language-server] Warning: pvs.pvs2c invoked with null request or with a file extension different than .pvs", theory);
+		}
+	}
+	/**
 	 * Latex file
 	 */
 	async latexTheories (file: PvsFile | PvsTheory, opt?: { importchain?: boolean, quiet?: boolean, progressReporter?: (msg: string) => void }): Promise<PvsResponse | null> {
@@ -2407,6 +2448,10 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 			this.connection?.onRequest(serverRequest.typecheckFile, async (request: TypeCheckFileRequest) => {
 			  console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.typecheckFile} - param: ${JSON.stringify(request)} `); // #DEBUG
 				this.typecheckFileRequest(request); // async call
+			});
+			this.connection?.onRequest(serverRequest.pvs2c, async (request: PvsTheory) => {
+			  console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.typecheckFile} - param: ${JSON.stringify(request)} `); // #DEBUG
+				this.pvs2cRequest(request); // async call
 			});
 			this.connection?.onRequest(serverRequest.dumpPvsFiles, async (request: DumpPvsFilesRequest) => {
 			  console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.dumpPvsFiles} - param: ${JSON.stringify(request)} `); // #DEBUG

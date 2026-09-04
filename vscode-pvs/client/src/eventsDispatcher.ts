@@ -1259,6 +1259,19 @@ Disclaimer: the logs could contain information about the system, such as name of
                 // vscode.commands.executeCommand("workbench.action.quickOpen", desc.fname);
             }
         }));
+        // pvs2c
+        context.subscriptions.push(commands.registerCommand("vscode-pvs.pvs2c", (desc: PvsTheory) => {
+            if (desc?.fileName && desc.theoryName) {
+                this.client.sendRequest(serverRequest.pvs2c, desc); // async call
+                this.client.onNotification(serverRequest.pvs2c, (res: { response: PvsResponse, args: PvsTheory }) => {
+                    if (res?.response?.result) {
+                        console.log(res);
+                        vscodeUtils.openFile(res.response.result);
+                    }
+                });
+                // vscode.commands.executeCommand("workbench.action.quickOpen", desc.fname);
+            }
+        }));
 
         // document-theory
         context.subscriptions.push(commands.registerCommand("vscode-pvs.document-theory", async (desc: PvsTheory) => {

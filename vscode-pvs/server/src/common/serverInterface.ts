@@ -553,6 +553,7 @@ export const serverRequest = {
 	clearWorkspace: "pvs.clear-workspace",
 	findSymbolDeclaration: "pvs.find-symbol-declaration",
 	pvsDoc: "pvs.pvs-doc",
+	pvs2c: "pvs.pvs2c",
 
 	saveProof: "pvs.save-proof",
 
