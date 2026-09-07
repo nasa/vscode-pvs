@@ -36,13 +36,14 @@
  * TERMINATION OF THIS AGREEMENT.
  **/
 
-import { CodeAction, CodeActionContext, CodeActionKind, Command, Connection, Diagnostic, Position, Range } from "vscode-languageserver";
+import { CodeAction, CodeActionContext, CodeActionKind, Command, Connection, Diagnostic, Position, Range, TextDocument } from "vscode-languageserver";
 import { PvsTheory, quickFixReplaceCommand, QuickFixReplace, QuickFixAddImporting, quickFixAddImportingCommand, PvsContextDescriptor, LookUpTable, FileDescriptor, PvsFileDescriptor, FileList, PvsFile, PvsTypeDecl, PvsFormula } from "../common/serverInterface";
 import { nasalib_lookup_table } from "../common/nasalib-lookup-table";
 import * as fsUtils from '../common/fsUtils';
-import { errorCannotFindTheoryRegExp, expectingTypeRegExp, tccSourceMessage, theoremParamsRegexp, theoremRegexp, theoryRegexp } from "../common/languageUtils";
+import { commentRegexp, errorCannotFindTheoryRegExp, expectingTypeRegExp, tccSourceMessage, theoremParamsRegexp, theoremRegexp, theoryRegexp } from "../common/languageUtils";
 import { contextDescriptor2LookUpTable } from "../common/fsUtils";
 import { PVS_BUILTIN_TYPES } from "../common/languageKeywords";
+import { FixArgTypeLiteral, PvsLinter } from "./pvsLinter";
 
 // list of all nasalib theories
 const nasalib_theories: string[] = nasalib_lookup_table?.theories ? Object.keys(nasalib_lookup_table.theories) : [];
@@ -102,12 +103,18 @@ export class PvsCodeActionProvider extends fsUtils.PostTask {
     protected ctx: LookUpTable;
 
     /**
+     * link to the PVS linter
+     */
+    protected linter: PvsLinter;
+
+    /**
      * Constructor
      * @param pvsLanguageServer 
      */
-    constructor (connection: Connection) {
+    constructor (connection: Connection, opt?: { linter?: PvsLinter }) {
         super();
 		this.connection = connection;
+        this.linter = opt?.linter;
     }
     /**
      * Internal function, creates a code action for adding a folder to the PVS library path
@@ -412,7 +419,8 @@ export class PvsCodeActionProvider extends fsUtils.PostTask {
                     if (candidates?.length) {
                         for (let i = 0; i < candidates.length; i++) {
                             const newText: string = candidates[i];
-                            const origin: string = nasalib_types[newText] ? "(NASALib)" : "";
+                            const nasalibIndex: number = nasalib_types.indexOf(newText);
+                            const origin: string = nasalibIndex >= 0 && nasalib_types[nasalibIndex] ? "(NASALib)" : "";
                             const title: string = `Change "${typeName}" to "${newText}" ${origin}`;
                             if (!suggestedNames[newText]) {
                                 const fix: CodeAction = this.getCodeActionReplace({
@@ -488,8 +496,8 @@ export class PvsCodeActionProvider extends fsUtils.PostTask {
 	 * @param range Current range selected with the cursor, lines are 0-based, cols and 1-based
      * @param context Code action context, contains the diagnostics of the error to be fixed
 	 */
-    provideCodeAction (document: { txt: string, uri: string }, range: Range, context: CodeActionContext): (Command | CodeAction)[] {
-        if (document?.txt && document?.uri && range && context) {
+    provideCodeAction (document: TextDocument, range: Range, context: CodeActionContext): (Command | CodeAction)[] {
+        if (document?.lineCount && range && context) {
             let actions: CodeAction[] = [];
             if (context.diagnostics?.length) {
                 const contextFolder: string = fsUtils.getContextFolder(document.uri);
@@ -499,29 +507,57 @@ export class PvsCodeActionProvider extends fsUtils.PostTask {
                     contextFolder, 
                     fileName, 
                     fileExtension,
-                    fileContent: document.txt
+                    fileContent: document.getText()
                 };
                 for (let i = 0; i < context.diagnostics.length; i++) {
                     const diag: Diagnostic = context.diagnostics[i];
-                    // fixes for importing errors
-                    if (diag.message) {
-                        // fix for 'cannot find theory'
-                        const cannotFindTheory: RegExp = new RegExp(errorCannotFindTheoryRegExp);
-                        if (cannotFindTheory.test(diag.message)) {
-                            const fixes: CodeAction[] = this.fixCannotFindTheory(fdesc, diag);
-                            actions = actions.concat(fixes);
+                    if (diag.source?.startsWith("PVS Linter")) {
+                        if (+diag.code >= 0 && isFinite(diag.range?.start?.line)) {
+                            const argType: FixArgTypeLiteral = this.linter.getRules()[+diag.code].fixArgType;
+                            switch (argType) {
+                                case "theory": {
+                                    // const content: string = document.getText().replace(commentRegexp, "");
+                                    // let theoryName: string = fsUtils.findTheoryName(content, diag.range.start.line);
+                                    const theoryName: string = document.getText(range);
+                                    const theory: PvsTheory = {
+                                        ...fdesc,
+                                        theoryName,
+                                        line: diag.range.start.line
+                                    };
+                                    actions = actions.concat(this.linter.getRules()[+diag.code].fixes(theory));
+                                    break;
+                                }
+                                case "datatype": {
+                                    const dataTypeName: string = document.getText(range);
+                                    actions = actions.concat(this.linter.getRules()[+diag.code].fixes(dataTypeName));
+                                    break;
+                                }
+                                default: {
+                                    console.warn("[pvs-code-action-provider] Warning: unexpected arg type for fix function", argType);
+                                }
+                            }
                         }
-                        // fix for 'no resolution for type'
-                        const expectingType: RegExp = new RegExp(expectingTypeRegExp);
-                        if (expectingType.test(diag.message)) {
-                            const fixes: CodeAction[] = this.fixNoResolutionForType(fdesc, diag);
-                            actions = actions.concat(fixes);
-                        }
-                        // fix for tccs (source indicates 'TCC generated by the PVS Typechecker')
-                        const proveTcc: RegExp = new RegExp(tccSourceMessage, "gi");
-                        if (proveTcc.test(diag.source)) {
-                            const fixes: CodeAction[] = this.fixProveTcc(fdesc, diag);
-                            actions = actions.concat(fixes);
+                    } else {
+                        // fixes for importing errors
+                        if (diag.message) {
+                            // fix for 'cannot find theory'
+                            const cannotFindTheory: RegExp = new RegExp(errorCannotFindTheoryRegExp);
+                            if (cannotFindTheory.test(diag.message)) {
+                                const fixes: CodeAction[] = this.fixCannotFindTheory(fdesc, diag);
+                                actions = actions.concat(fixes);
+                            }
+                            // fix for 'no resolution for type'
+                            const expectingType: RegExp = new RegExp(expectingTypeRegExp);
+                            if (expectingType.test(diag.message)) {
+                                const fixes: CodeAction[] = this.fixNoResolutionForType(fdesc, diag);
+                                actions = actions.concat(fixes);
+                            }
+                            // fix for tccs (source indicates 'TCC generated by the PVS Typechecker')
+                            const proveTcc: RegExp = new RegExp(tccSourceMessage, "gi");
+                            if (proveTcc.test(diag.source)) {
+                                const fixes: CodeAction[] = this.fixProveTcc(fdesc, diag);
+                                actions = actions.concat(fixes);
+                            }
                         }
                     }
                 }

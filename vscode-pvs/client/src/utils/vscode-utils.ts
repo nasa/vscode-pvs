@@ -793,6 +793,19 @@ export async function openProofFile (opt?: { defaultFolder?: string, defaultExte
 }
 
 /**
+ * Utility function, saves currently opened file
+ */
+export async function saveFileInActiveEditor () {
+    const editor = vscode.window.activeTextEditor;
+    if (editor) {
+        let activeUri = editor.document.uri;
+        activeUri = await vscode.workspace.save(activeUri);
+        return activeUri !== null && activeUri !== undefined;
+    }
+    return false;
+}
+
+/**
  * Toggles a %|- comment on the selected line(s) in the active document opened in the editor
  */
 export async function commentProofliteInActiveEditor (): Promise<boolean> {
@@ -846,7 +859,7 @@ export async function commentProofliteInActiveEditor (): Promise<boolean> {
 export async function queryDocumentTheory (theory: PvsTheory): Promise<PvsDocKind> {
     if (theory?.theoryName) {
         const hasEmbeddedDoc: boolean = theoryInActiveEditorHasDocumentHeader(theory);
-        const msg: string = `Which kind of documentation would you like to generate for theory ${theory}?`;
+        const msg: string = `Which kind of documentation would you like to generate for theory ${theory.theoryName}?`;
         const docKinds: string[] = (hasEmbeddedDoc ? [] : [ PvsDocKind.embedded ]).concat([ PvsDocKind.html, PvsDocKind.latex ]);
 		const ans: PvsDocKind = <PvsDocKind> await vscode.window.showInformationMessage(msg, { modal: true }, ...docKinds);
         return ans;
@@ -857,9 +870,10 @@ export async function queryDocumentTheory (theory: PvsTheory): Promise<PvsDocKin
 /**
  * Utility function, documents a given theory in the pvs file (tags @theory and @author)
  */
-export async function embedTheoryAuthorTags (theory: PvsTheory): Promise<boolean> {
+export async function embedTheoryAuthorTags (theory: PvsTheory, line?: number): Promise<boolean> {
     const includesDoc: boolean = theoryInActiveEditorHasDocumentHeader(theory);
-    if (!includesDoc && theory?.line >= 0 && theory?.theoryName) {
+    const theoryLine: number = line || theory?.line;
+    if (!includesDoc && theoryLine >= 0 && theory?.theoryName) {
         const activeTextEditor: vscode.TextEditor = getActivePvsEditor();
         if (activeTextEditor) {
             const activeDocument: vscode.TextDocument = activeTextEditor?.document;
@@ -867,10 +881,28 @@ export async function embedTheoryAuthorTags (theory: PvsTheory): Promise<boolean
             if (fsUtils.normalizePath(activeDocument?.fileName) === fsUtils.normalizePath(fsUtils.desc2fname(theory))) {
                 const edit: vscode.WorkspaceEdit = new vscode.WorkspaceEdit();
                 const headerDoc: string = utils.makeTheoryHeader(theory.theoryName);
-                edit.insert(activeDocument.uri, new vscode.Position(theory.line, 0), headerDoc);
+                edit.insert(activeDocument.uri, new vscode.Position(theoryLine, 0), headerDoc);
                 const success: boolean = await vscode.workspace.applyEdit(edit);
                 return success;
             }
+        }
+    }
+    return false;
+}
+
+/**
+ * Utility function, documents a given datatype in the pvs file (tags @datatype and @author)
+ */
+export async function embedDatatypeAuthorTags (datatype: string, line?: number): Promise<boolean> {
+    if (line >= 0 && datatype) {
+        const activeTextEditor: vscode.TextEditor = getActivePvsEditor();
+        if (activeTextEditor) {
+            const activeDocument: vscode.TextDocument = activeTextEditor?.document;
+            const edit: vscode.WorkspaceEdit = new vscode.WorkspaceEdit();
+            const headerDoc: string = utils.makeDatatypeHeader(datatype);
+            edit.insert(activeDocument.uri, new vscode.Position(line, 0), headerDoc);
+            const success: boolean = await vscode.workspace.applyEdit(edit);
+            return success;
         }
     }
     return false;
@@ -893,7 +925,6 @@ export function theoryInActiveEditorHasDocumentHeader (theory: PvsTheory): boole
     return false;
 }
     
-
 /**
  * Utility function, performs a quick-fix replace on the active document in the editor
  * Lines are 0-based, cols and 1-based
@@ -1333,10 +1364,14 @@ function resource2desc (resource: string | {
                 };    
             }
             return {
+                // @ts-ignore
                 fileName: fsUtils.getFileName(resource["getFileName"]()),
                 fileExtension: ".pvs",
+                // @ts-ignore
                 contextFolder: resource["getContextFolder"](),
+                // @ts-ignore
                 formulaName: resource["getFormulaName"](),
+                // @ts-ignore
                 theoryName: resource["getTheoryName"]()
                 //, line: resource.getPosition().line
             };
@@ -1610,30 +1645,38 @@ export const getRemoteDetail = (context: vscode.ExtensionContext): {[key: string
     let ans = {};
     if (getConfigurationFlag('pvs.activateRemote')){
         if (getConfiguration("pvs.remoteServerHostName")){
+            // @ts-ignore
             ans['ip']=getConfiguration("pvs.remoteServerHostName");
         } else {
             vscode.window.showWarningMessage("Remote Server setting on , but no IP address/hostname provided.");
         }
         if (getConfigurationValue('pvs.remoteServerPort')){
+            // @ts-ignore
             ans['port']=getConfigurationValue('pvs.remoteServerPort');
         } else {
             vscode.window.showWarningMessage("Remote Server setting on, but no port number provided.")
         }
         if (getConfiguration('pvs.privateSSHKeyPath')){
+            // @ts-ignore
             ans['ssh_path']=getConfiguration('pvs.privateSSHKeyPath');
         } else {
             vscode.window.showWarningMessage("Remote Server setting on, but no ssh key path provided.")
         }
         if (getConfiguration('pvs.remoteHostUsername')){
+            // @ts-ignore
             ans['hostname']=getConfiguration('pvs.remoteHostUsername');
         } else {
             vscode.window.showWarningMessage('Remote Server setting on , but no remote username provided.');
         }
+        // @ts-ignore
         ans['token'] = context.globalState.get('sessionTokenPVS', '');
+        // @ts-ignore
         console.log("[vscodeUtils.getRemoteDetail] Token: ", ans['token']);
         console.log(`[vscodeUtils.getRemoteDetail] Workspace Folders: ${vscode.workspace.workspaceFolders}`);
+        // @ts-ignore
         ans['workspace']=(vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders.length > 0 ?
             vscode.workspace.workspaceFolders[0] :'' );
+        // @ts-ignore
         console.log("[vscodeUtils.getRemoteDetail] Workspace: ", ans['workspace']);
     }
     if ('ip' in ans && 'port' in ans && 'ssh_path' in ans && 'hostname' in ans){

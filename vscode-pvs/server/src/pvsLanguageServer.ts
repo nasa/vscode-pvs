@@ -1810,9 +1810,20 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 		});
 
 		// -- This event fires when the text document is first opened in the editor or when then content of the opened document has changed.
-		// this.documents.onDidChangeContent(change => {
-		// 	console.log(`[${fsUtils.generateTimestamp()}] `+change);
-		// });
+		this.documents.onDidChangeContent(async (change: TextDocumentChangeEvent) => {
+			// console.log(`[${fsUtils.generateTimestamp()}] `+change);
+			if (this.linter) {
+				const uri: string = change?.document?.uri;
+				if (uri) {
+					const document: TextDocument = this.documents?.get(uri);
+					const txt: string = document?.getText() || await this.readFile(uri);
+					const diagnostics: Diagnostic[] = this.linter.provideDiagnostics(TextDocument.create(uri, "PVS", 0, txt));
+					if (diagnostics?.length) {
+						connection.sendDiagnostics({ uri, diagnostics });
+					}
+				}
+			}
+		});
 
 		// onDidOpen fires when a document is opened in the editor
 		// this.documents.onDidOpen(async (open: TextDocumentChangeEvent) => {
@@ -1849,7 +1860,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 		this.linter = new PvsLinter(); // not used for the moment
 		this.proofExplorer = new PvsProofExplorer(this.connection, this.pvsProxy, this);
 		this.pvsSearchEngine = new PvsSearchEngine(this.connection, this);
-		this.pvsCodeActionProvider = new PvsCodeActionProvider(this.connection);
+		this.pvsCodeActionProvider = new PvsCodeActionProvider(this.connection, { linter: this.linter });
 	}
 
 	/**
@@ -2789,7 +2800,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 				if (fsUtils.isPvsFile(uri) && this.codeLensProvider) {
 					const document: TextDocument = this.documents?.get(args?.textDocument.uri);
 					const txt: string = document?.getText() || await this.readFile(uri);
-					const actions: (Command | CodeAction)[] = await this.pvsCodeActionProvider.provideCodeAction({ txt, uri }, args.range, args.context);
+					const actions: (Command | CodeAction)[] = this.pvsCodeActionProvider.provideCodeAction(TextDocument.create(uri, "PVS", 0, txt), args.range, args.context);
 					return actions;
 				}
 			}

@@ -55,7 +55,8 @@ import {
     DumpPvsFilesResponse, UndumpPvsFilesRequest, UndumpPvsFilesResponse, FollowLink,
     TypeCheckFileRequest,
     PrettyPrintExpandedResponse,
-    CheckForUpdatesWithProgressResponse
+    CheckForUpdatesWithProgressResponse,
+    PvsDocKind
 } from "./common/serverInterface";
 import { window, commands, ExtensionContext, ProgressLocation, Selection, Uri, workspace } from "vscode";
 import * as vscode from 'vscode';
@@ -1275,11 +1276,26 @@ Disclaimer: the logs could contain information about the system, such as name of
 
         // document-theory
         context.subscriptions.push(commands.registerCommand("vscode-pvs.document-theory", async (desc: PvsTheory) => {
-            commands.executeCommand('vscode-pvs.pvs-doc', desc);
+            commands.executeCommand('vscode-pvs.pvs-doc', desc, { kind: PvsDocKind.embedded });
         }));
-        context.subscriptions.push(commands.registerCommand("vscode-pvs.pvs-doc", async (desc: PvsTheory) => {
-            if (desc?.theoryName) {
-                this.fileViewer.pvsDocInteractive(desc); // async call
+        // document-datatype
+        context.subscriptions.push(commands.registerCommand("vscode-pvs.document-datatype", async (desc: string) => {
+            commands.executeCommand('vscode-pvs.pvs-doc', desc, { kind: PvsDocKind.embedded });
+        }));
+        context.subscriptions.push(commands.registerCommand("vscode-pvs.pvs-doc", async (desc: PvsTheory | string, opt?: { kind?: PvsDocKind, line?: number }) => {
+            if (typeof desc === "string") {
+                await this.fileViewer.pvsDocDatatype(desc, opt.line || 0);
+                if (opt?.kind === PvsDocKind.embedded) {
+                    // auto-save file
+                    await vscodeUtils.saveFileInActiveEditor();
+                }
+            } else {
+                // PvsTheory
+                await this.fileViewer.pvsDocTheory(desc, opt);
+                if (opt?.kind === PvsDocKind.embedded) {
+                    // auto-save file
+                    await vscodeUtils.saveFileInActiveEditor();
+                }
             }
         }));
 

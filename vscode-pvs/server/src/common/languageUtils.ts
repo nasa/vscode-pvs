@@ -1305,6 +1305,20 @@ export function makeTheoryHeader (theoryName: string, opt?: { authorKey?: string
 }
 
 /**
+ * Utility function, creates the documentation header for a datatype
+ */
+export function makeDatatypeHeader (datatype: string, opt?: { authorKey?: string }): string {
+    opt = opt || {};
+    const author: string = opt?.authorKey || process?.env?.USER || "...";
+    return `%%
+% @datatype: ${datatype}
+% @author: ${author}
+% @date: ${new Date().toUTCString()}
+%%
+`;
+}
+
+/**
  * Utility function, checks if the theory includes the header documentation
  */
 export function includesTheoryTag (theoryName: string, fileContent: string): boolean {
