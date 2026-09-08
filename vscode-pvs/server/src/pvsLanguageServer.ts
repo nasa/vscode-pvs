@@ -1812,41 +1812,64 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 		// -- This event fires when the text document is first opened in the editor or when then content of the opened document has changed.
 		this.documents.onDidChangeContent(async (change: TextDocumentChangeEvent) => {
 			// console.log(`[${fsUtils.generateTimestamp()}] `+change);
-			if (this.linter) {
-				const uri: string = change?.document?.uri;
-				if (uri) {
-					const document: TextDocument = this.documents?.get(uri);
-					const txt: string = document?.getText() || await this.readFile(uri);
-					const diagnostics: Diagnostic[] = this.linter.provideDiagnostics(TextDocument.create(uri, "PVS", 0, txt));
-					if (diagnostics?.length) {
-						connection.sendDiagnostics({ uri, diagnostics });
-					}
-				}
-			}
+			// if (this.linter) {
+			// 	const uri: string = change?.document?.uri;
+			// 	if (uri) {
+			// 		const document: TextDocument = this.documents?.get(uri);
+			// 		const txt: string = document?.getText() || await this.readFile(uri);
+			// 		const diagnostics: Diagnostic[] = this.linter.provideDiagnostics(TextDocument.create(uri, "PVS", 0, txt));
+			// 		if (diagnostics?.length) {
+			// 			connection.sendDiagnostics({ uri, diagnostics });
+			// 		}
+			// 	}
+			// }
 		});
 
 		// onDidOpen fires when a document is opened in the editor
-		// this.documents.onDidOpen(async (open: TextDocumentChangeEvent) => {
-		// });
+		this.documents.onDidOpen(async (open: TextDocumentChangeEvent) => {
+			// use linter to send additional diagnostics 
+			if (this.linter) {
+				await this.runLinter(open?.document?.uri);
+			}
+		});
 
 		// onDidSave fires when a document is saved on the editor
 		this.documents.onDidSave(async (save: TextDocumentChangeEvent) => {
 			if (save && save.document && save.document.uri && fsUtils.isPvsFile(save.document.uri)) {
+				const uri: string = save.document.uri;
 				// parse file
-				const contextFolder: string = fsUtils.getContextFolder(save.document.uri);
-				const fileName: string = fsUtils.getFileName(save.document.uri);
-				const fileExtension: string = fsUtils.getFileExtension(save.document.uri);
+				const contextFolder: string = fsUtils.getContextFolder(uri);
+				const fileName: string = fsUtils.getFileName(uri);
+				const fileExtension: string = fsUtils.getFileExtension(uri);
 				// reset diagnostics for this file
 				const fname: string = fsUtils.desc2fname({ contextFolder, fileName, fileExtension });
 				delete this.diags[fname];
 				// trigger parsing if this is a .pvs file
-				await this.parseFileRequest({ fileName, fileExtension, contextFolder }); // this call will automatically send new diags to the client
+				// the parser will automatically send new diags to the client
+				await this.parseFileRequest({ fileName, fileExtension, contextFolder });
+				// use linter to send additional diagnostics 
+				if (this.linter) {
+					await this.runLinter(uri);
+				}
 			}
 		});
-
 		// Listen to document events triggered by the editor
 		this.documents.listen(connection);
 	}
+	/**
+	 * Utility function, runs the linter on a given file
+	 */
+	async runLinter (uri: string): Promise<void> {
+		if (uri && this.connection) {
+			const document: TextDocument = this.documents?.get(uri);
+			const txt: string = document?.getText() || await this.readFile(uri);
+			const diagnostics: Diagnostic[] = this.linter.provideDiagnostics(TextDocument.create(uri, "PVS", 0, txt));
+			if (diagnostics?.length) {
+				this.connection.sendDiagnostics({ uri, diagnostics });
+			}
+		}
+	}
+	
 	/**
 	 * Internal function, used by restartPvs
 	 */

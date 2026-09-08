@@ -57,6 +57,7 @@ export type FixProvider = (arg: FixArgType) => CodeAction[];
 export type LinterRules = {
     desc?: string, // description of the heuristic
     targetRegEx: RegExp, // regex for identifying the target declaration
+    targetMatchIndex: number, // match index to be used in the targetRegEx to extract the target section of code
     preRegEx?: RegExp, // what should be above the target
     postRegEx?: RegExp, // what should be above the target
     msg?: string, // message shown to the user
@@ -75,6 +76,7 @@ export class PvsLinter {
     readonly linter: LinterRules[] = [
         {
             targetRegEx: theoryRegexp,
+            targetMatchIndex: 1,
             preRegEx: commentRegexp,
             msg: "Theories should be preceeded by proper documentation",
             severity: DiagnosticSeverity.Information,
@@ -91,6 +93,7 @@ export class PvsLinter {
         },
         {
             targetRegEx: utils.datatypeRegexp,
+            targetMatchIndex: 1,
             preRegEx: commentRegexp,
             msg: "Data types should be preceeded by proper documentation",
             severity: DiagnosticSeverity.Information,
@@ -104,6 +107,12 @@ export class PvsLinter {
                     arguments: [ datatype ]
                 }
             }]
+        },
+        {
+            targetRegEx: utils.varRegexp,
+            targetMatchIndex: 0,
+            msg: "Avoid using global variables. Those variable names become reserved as implicitly quantified variables across the entire theory. They can lead to confusing type-check errors or accidental binding issues.",
+            severity: DiagnosticSeverity.Information
         }
     ];
     /**
@@ -116,35 +125,29 @@ export class PvsLinter {
         for (let i = 0; i < this.linter.length; i++) {
             while (match = this.linter[i].targetRegEx.exec(content)) {
                 if (match?.length > 1) {
-                    const docUp: string = content.substring(0, match.index);
-                    const docDown: string = content.substring(match.index);
-                    const target: string = docDown.substring(0, match[1].length);
-                    const nLinesAbove: number = 
-                        match.index > 0 ? 
-                            docUp.replace(/\n/g, "").trim().length === 0 ? docUp.length : docUp.split("\n").length
-                                : 0;
-                    const lines: string[] = document.getText().split("\n");
-                    const linesAbove: string[] = lines.slice(0, nLinesAbove);
-                    const textAbove: string = linesAbove.join("\n");
-                    const targetLine: string = lines[nLinesAbove];
-                    if (this.linter[i].preRegEx) {
-                        const matchPre: RegExpMatchArray = this.linter[i].preRegEx.exec(textAbove);
-                        if (!matchPre) {
-                            const line: number = nLinesAbove; // 0-based
-                            const character: number = 0; // 0-based
-                            const position: Position = { line, character };
-                            const range: Range = {
-                                start: position,
-                                end: { line: position.line, character: target.length }
-                            };
-                            diag.push({
-                                severity: this.linter[i].severity,
-                                range,
-                                message: this.linter[i].msg,
-                                source: `PVS Linter (rule #${i})`,
-                                code: i
-                            });
-                        }
+                    const matchIndex: number = this.linter[i].targetMatchIndex;
+                    const doc: TextDocument = TextDocument.create("doc", "PVS", 0, content);
+                    const matchStart: Position = doc.positionAt(match.index);
+                    const matchEnd: Position = doc.positionAt(match.index + match[matchIndex].length);
+                    const rangeAbove: Range = {
+                        start: { line: 0, character: 0 }, 
+                        end: matchStart
+                    };
+                    const textAbove: string = document.getText(rangeAbove); //linesAbove.join("\n");
+                    // TODO: the following code should be rewritten in a more generic form to accommodate both pre and post regex
+                    const success: boolean = this.linter[i].preRegEx ? this.linter[i].preRegEx.test(textAbove) : false;
+                    if (!success) {
+                        const range: Range = {
+                            start: matchStart,
+                            end: matchEnd
+                        };
+                        diag.push({
+                            severity: this.linter[i].severity,
+                            range,
+                            message: this.linter[i].msg,
+                            source: `PVS Linter`,
+                            code: i
+                        });
                     }
                 }
             }
