@@ -354,7 +354,7 @@ export class VSCodePvsFileViewer {
      */
     async pvsDatatypeTag (datatype: string, line: number): Promise<boolean> {
         const success: boolean = await vscodeUtils.embedDatatypeAuthorTags(datatype, line);
-        const msg: string = success ? `Theory tags added successfully!` : `Theory tags already present, nothing to do`;
+        const msg: string = success ? `Datatype tags added successfully!` : `Unable to add datatype tags, please check error log`;
         vscodeUtils.showInformationMessage(msg);
         return success;
     }
