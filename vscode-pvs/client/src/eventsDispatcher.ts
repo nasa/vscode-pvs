@@ -55,7 +55,8 @@ import {
     DumpPvsFilesResponse, UndumpPvsFilesRequest, UndumpPvsFilesResponse, FollowLink,
     TypeCheckFileRequest,
     PrettyPrintExpandedResponse,
-    CheckForUpdatesWithProgressResponse
+    CheckForUpdatesWithProgressResponse,
+    PvsDocKind
 } from "./common/serverInterface";
 import { window, commands, ExtensionContext, ProgressLocation, Selection, Uri, workspace } from "vscode";
 import * as vscode from 'vscode';
@@ -1259,14 +1260,42 @@ Disclaimer: the logs could contain information about the system, such as name of
                 // vscode.commands.executeCommand("workbench.action.quickOpen", desc.fname);
             }
         }));
+        // pvs2c
+        context.subscriptions.push(commands.registerCommand("vscode-pvs.pvs2c", (desc: PvsTheory) => {
+            if (desc?.fileName && desc.theoryName) {
+                this.client.sendRequest(serverRequest.pvs2c, desc); // async call
+                this.client.onNotification(serverRequest.pvs2c, (res: { response: PvsResponse, args: PvsTheory }) => {
+                    if (res?.response?.result) {
+                        console.log(res);
+                        vscodeUtils.openFile(res.response.result);
+                    }
+                });
+                // vscode.commands.executeCommand("workbench.action.quickOpen", desc.fname);
+            }
+        }));
 
         // document-theory
         context.subscriptions.push(commands.registerCommand("vscode-pvs.document-theory", async (desc: PvsTheory) => {
-            commands.executeCommand('vscode-pvs.pvs-doc', desc);
+            commands.executeCommand('vscode-pvs.pvs-doc', desc, { kind: PvsDocKind.embedded });
         }));
-        context.subscriptions.push(commands.registerCommand("vscode-pvs.pvs-doc", async (desc: PvsTheory) => {
-            if (desc?.theoryName) {
-                this.fileViewer.pvsDocInteractive(desc); // async call
+        // document-datatype
+        context.subscriptions.push(commands.registerCommand("vscode-pvs.document-datatype", async (desc: string) => {
+            commands.executeCommand('vscode-pvs.pvs-doc', desc, { kind: PvsDocKind.embedded });
+        }));
+        context.subscriptions.push(commands.registerCommand("vscode-pvs.pvs-doc", async (desc: PvsTheory | string, opt?: { kind?: PvsDocKind, line?: number }) => {
+            if (typeof desc === "string") {
+                await this.fileViewer.pvsDocDatatype(desc, opt.line || 0);
+                if (opt?.kind === PvsDocKind.embedded) {
+                    // auto-save file
+                    await vscodeUtils.saveFileInActiveEditor();
+                }
+            } else {
+                // PvsTheory
+                await this.fileViewer.pvsDocTheory(desc, opt);
+                if (opt?.kind === PvsDocKind.embedded) {
+                    // auto-save file
+                    await vscodeUtils.saveFileInActiveEditor();
+                }
             }
         }));
 

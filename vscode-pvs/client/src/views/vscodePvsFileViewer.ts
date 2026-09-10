@@ -202,13 +202,13 @@ export class VSCodePvsFileViewer {
     /**
      * Utility function, documents a pvs theory (interactive version)
      */
-    async pvsDocInteractive (theory: PvsTheory): Promise<boolean> {
-        const kind: PvsDocKind = await vscodeUtils.queryDocumentTheory(theory);
+    async pvsDocTheory (theory: PvsTheory, opt?: { kind?: PvsDocKind, line?: number }): Promise<boolean> {
+        const kind: PvsDocKind = opt?.kind || await vscodeUtils.queryDocumentTheory(theory);
         if (kind) {
             let success: boolean = true;
             switch (kind) {
                 case PvsDocKind.embedded: {
-                    success = await this.pvs2tags(theory);
+                    success = await this.pvsTheoryTag(theory);
                     break;
                 }
                 case PvsDocKind.html: {
@@ -226,6 +226,13 @@ export class VSCodePvsFileViewer {
             return success;
         }
         return false;
+    }
+    /**
+     * Utility function, documents a datatype
+     */
+    async pvsDocDatatype (datatype: string, line: number): Promise<boolean> {
+        const success: boolean = await this.pvsDatatypeTag(datatype, line);
+        return success;
     }
     /**
      * Utility function, opens a document with an external app
@@ -336,9 +343,18 @@ export class VSCodePvsFileViewer {
     /**
      * Utility function, adds the theory/author tags to the pvs file
      */
-    async pvs2tags (theory: PvsTheory, opt?: { interactive?: boolean }): Promise<boolean> {
-        const success: boolean = await vscodeUtils.embedTheoryAuthorTags(theory);
+    async pvsTheoryTag (theory: PvsTheory, line?: number): Promise<boolean> {
+        const success: boolean = await vscodeUtils.embedTheoryAuthorTags(theory, line);
         const msg: string = success ? `Theory tags added successfully!` : `Theory tags already present, nothing to do`;
+        vscodeUtils.showInformationMessage(msg);
+        return success;
+    }
+    /**
+     * Utility function, adds the datatype/author tags to the pvs file
+     */
+    async pvsDatatypeTag (datatype: string, line: number): Promise<boolean> {
+        const success: boolean = await vscodeUtils.embedDatatypeAuthorTags(datatype, line);
+        const msg: string = success ? `Datatype tags added successfully!` : `Unable to add datatype tags, please check error log`;
         vscodeUtils.showInformationMessage(msg);
         return success;
     }

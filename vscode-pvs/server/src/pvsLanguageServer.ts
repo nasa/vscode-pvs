@@ -900,6 +900,47 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 		}
 	}
 	/**
+	 * PVS2C request handler
+	 */
+	async pvs2cRequest (theory: PvsTheory): Promise<void> {
+		console.log(`[pvsLanguageServer.pvs2cRequest] request: ${JSON.stringify(theory)}`);
+		
+		const mode: string = await this.getMode();
+		if (mode !== "lisp") {
+			return;
+		}
+		if (isPvsFile(theory)) { // can be .pvs .tccs .summary .ppe ... files
+			const file = fsUtils.decodeURIComponents(theory);
+			// only .pvs files should be type checked
+			file.fileExtension = ".pvs";
+			const fname: string = fsUtils.desc2fname(file);
+			// make sure file exists
+			if (!fsUtils.fileExists(fname)) {
+				this.notifyMessage({ msg: `Warning: file ${fname} does not exist. (source: PVS2C)` });
+				return;
+			}
+			const taskId: string = `pvs2c-${fname}`;
+			// send feedback to the front-end
+			this.notifyStartImportantTask({ id: taskId, msg: `Generating C code for ${fname}`, taskName: serverRequest.pvs2c, affectedObject: fname });
+			// parse workspace first, so the front-end is updated with statistics
+			// await this.parseWorkspaceRequest(request); // this could be done in parallel with typechecking -- pvs-server is not able for now tho.
+			// proceed with typechecking
+			const response: PvsResponse = await this.pvsProxy.pvs2c(theory);
+			this.connection?.sendNotification(serverRequest.pvs2c, {
+				response,
+				args: theory				
+			});
+
+			this.notifyEndImportantTask({
+				id: taskId, 
+				msg: response?.result ? `Code for ${theory.fileName}${theory.fileExtension} generated successfully!`
+						: `Unable to generate code for ${theory.fileName}${theory.fileExtension} :/`
+			});
+		} else {
+			console.error("[pvs-language-server] Warning: pvs.pvs2c invoked with null request or with a file extension different than .pvs", theory);
+		}
+	}
+	/**
 	 * Latex file
 	 */
 	async latexTheories (file: PvsFile | PvsTheory, opt?: { importchain?: boolean, quiet?: boolean, progressReporter?: (msg: string) => void }): Promise<PvsResponse | null> {
@@ -1769,32 +1810,66 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 		});
 
 		// -- This event fires when the text document is first opened in the editor or when then content of the opened document has changed.
-		// this.documents.onDidChangeContent(change => {
-		// 	console.log(`[${fsUtils.generateTimestamp()}] `+change);
-		// });
+		this.documents.onDidChangeContent(async (change: TextDocumentChangeEvent) => {
+			// console.log(`[${fsUtils.generateTimestamp()}] `+change);
+			// if (this.linter) {
+			// 	const uri: string = change?.document?.uri;
+			// 	if (uri) {
+			// 		const document: TextDocument = this.documents?.get(uri);
+			// 		const txt: string = document?.getText() || await this.readFile(uri);
+			// 		const diagnostics: Diagnostic[] = this.linter.provideDiagnostics(TextDocument.create(uri, "PVS", 0, txt));
+			// 		if (diagnostics?.length) {
+			// 			connection.sendDiagnostics({ uri, diagnostics });
+			// 		}
+			// 	}
+			// }
+		});
 
 		// onDidOpen fires when a document is opened in the editor
-		// this.documents.onDidOpen(async (open: TextDocumentChangeEvent) => {
-		// });
+		this.documents.onDidOpen(async (open: TextDocumentChangeEvent) => {
+			// use linter to send additional diagnostics 
+			if (this.linter) {
+				await this.runLinter(open?.document?.uri);
+			}
+		});
 
 		// onDidSave fires when a document is saved on the editor
 		this.documents.onDidSave(async (save: TextDocumentChangeEvent) => {
 			if (save && save.document && save.document.uri && fsUtils.isPvsFile(save.document.uri)) {
+				const uri: string = save.document.uri;
 				// parse file
-				const contextFolder: string = fsUtils.getContextFolder(save.document.uri);
-				const fileName: string = fsUtils.getFileName(save.document.uri);
-				const fileExtension: string = fsUtils.getFileExtension(save.document.uri);
+				const contextFolder: string = fsUtils.getContextFolder(uri);
+				const fileName: string = fsUtils.getFileName(uri);
+				const fileExtension: string = fsUtils.getFileExtension(uri);
 				// reset diagnostics for this file
 				const fname: string = fsUtils.desc2fname({ contextFolder, fileName, fileExtension });
 				delete this.diags[fname];
 				// trigger parsing if this is a .pvs file
-				await this.parseFileRequest({ fileName, fileExtension, contextFolder }); // this call will automatically send new diags to the client
+				// the parser will automatically send new diags to the client
+				await this.parseFileRequest({ fileName, fileExtension, contextFolder });
+				// use linter to send additional diagnostics 
+				if (this.linter) {
+					await this.runLinter(uri);
+				}
 			}
 		});
-
 		// Listen to document events triggered by the editor
 		this.documents.listen(connection);
 	}
+	/**
+	 * Utility function, runs the linter on a given file
+	 */
+	async runLinter (uri: string): Promise<void> {
+		if (uri && this.connection) {
+			const document: TextDocument = this.documents?.get(uri);
+			const txt: string = document?.getText() || await this.readFile(uri);
+			const diagnostics: Diagnostic[] = this.linter.provideDiagnostics(TextDocument.create(uri, "PVS", 0, txt));
+			if (diagnostics?.length) {
+				this.connection.sendDiagnostics({ uri, diagnostics });
+			}
+		}
+	}
+	
 	/**
 	 * Internal function, used by restartPvs
 	 */
@@ -1808,7 +1883,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 		this.linter = new PvsLinter(); // not used for the moment
 		this.proofExplorer = new PvsProofExplorer(this.connection, this.pvsProxy, this);
 		this.pvsSearchEngine = new PvsSearchEngine(this.connection, this);
-		this.pvsCodeActionProvider = new PvsCodeActionProvider(this.connection);
+		this.pvsCodeActionProvider = new PvsCodeActionProvider(this.connection, { linter: this.linter });
 	}
 
 	/**
@@ -2408,6 +2483,10 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 			  console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.typecheckFile} - param: ${JSON.stringify(request)} `); // #DEBUG
 				this.typecheckFileRequest(request); // async call
 			});
+			this.connection?.onRequest(serverRequest.pvs2c, async (request: PvsTheory) => {
+			  console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.typecheckFile} - param: ${JSON.stringify(request)} `); // #DEBUG
+				this.pvs2cRequest(request); // async call
+			});
 			this.connection?.onRequest(serverRequest.dumpPvsFiles, async (request: DumpPvsFilesRequest) => {
 			  console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.dumpPvsFiles} - param: ${JSON.stringify(request)} `); // #DEBUG
 				this.dumpPvsFilesRequest(request); // async call
@@ -2744,7 +2823,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 				if (fsUtils.isPvsFile(uri) && this.codeLensProvider) {
 					const document: TextDocument = this.documents?.get(args?.textDocument.uri);
 					const txt: string = document?.getText() || await this.readFile(uri);
-					const actions: (Command | CodeAction)[] = await this.pvsCodeActionProvider.provideCodeAction({ txt, uri }, args.range, args.context);
+					const actions: (Command | CodeAction)[] = this.pvsCodeActionProvider.provideCodeAction(TextDocument.create(uri, "PVS", 0, txt), args.range, args.context);
 					return actions;
 				}
 			}

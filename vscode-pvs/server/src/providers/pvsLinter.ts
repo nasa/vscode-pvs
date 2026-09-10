@@ -36,48 +36,128 @@
  * TERMINATION OF THIS AGREEMENT.
  **/
 
-import { Diagnostic, DiagnosticSeverity, Range, Position } from 'vscode-languageserver';
+import { Diagnostic, DiagnosticSeverity, Range, Position, CodeAction, CodeActionKind, TextDocument } from 'vscode-languageserver';
 import * as utils from '../common/languageUtils';
+import { commentRegexp, theoryRegexp } from '../common/languageUtils';
+import { PvsTheory } from '../common/serverInterface';
+
 
 /**
- * Linter heuristics
+ * literal identifying the type of the argument passed to function fixes
  */
-const linter = [
-    {
-        note: "group 1 is the annotation, group 2 is the type/datatype definition",
-        regexp: /(\%+\s*.+\s+)?(\w+\s*:\s*(?:\bTYPE\b|\bDATATYPE\b))/gi, 
-        msg: "Type definitions should be preceeded by proper documentation"
-    }
-];
+export type FixArgTypeLiteral = "theory" | "datatype";
+export type FixArgType = PvsTheory | string;
+/**
+ * Type of the function for returning fixes
+ */
+export type FixProvider = (arg: FixArgType) => CodeAction[];
+/**
+ * Datatypes for saving a linter rule
+ */
+export type LinterRules = {
+    desc?: string, // description of the heuristic
+    targetRegEx: RegExp, // regex for identifying the target declaration
+    targetMatchIndex: number, // match index to be used in the targetRegEx to extract the target section of code
+    preRegEx?: RegExp, // what should be above the target
+    postRegEx?: RegExp, // what should be above the target
+    msg?: string, // message shown to the user
+    severity: DiagnosticSeverity,
+    fixArgType?: FixArgTypeLiteral, // literal identifying the type of the argument passed to function fixes
+    fixes?: FixProvider
+}
 
 /**
  * PVS linter class, identifies anti-patterns, i.e., pieces of code that should be amended
  */
 export class PvsLinter {
-    provideDiagnostics(document: { txt: string, uri: string }): Diagnostic[] {
+    /**
+     * Linter heuristics
+     */
+    readonly linter: LinterRules[] = [
+        {
+            targetRegEx: theoryRegexp,
+            targetMatchIndex: 1,
+            preRegEx: commentRegexp,
+            msg: "Theories should be preceeded by proper documentation",
+            severity: DiagnosticSeverity.Information,
+            fixArgType: "theory",
+            fixes: (theory: FixArgType) => [{
+                title: `Add documentation to theory ${(<PvsTheory> theory).theoryName}`,
+                kind: CodeActionKind.QuickFix,
+                command: {
+                    title: `Document theory ${(<PvsTheory> theory).theoryName}`,
+                    command: "vscode-pvs.document-theory",
+                    arguments: [ theory ]
+                }
+            }]
+        },
+        {
+            targetRegEx: utils.datatypeRegexp,
+            targetMatchIndex: 1,
+            preRegEx: commentRegexp,
+            msg: "Data types should be preceeded by proper documentation",
+            severity: DiagnosticSeverity.Information,
+            fixArgType: "datatype",
+            fixes: (datatype: FixArgType) => [{
+                title: `Add documentation to datatype ${<string> datatype}`,
+                kind: CodeActionKind.QuickFix,
+                command: {
+                    title: `Document datatype ${<string> datatype}`,
+                    command: "vscode-pvs.document-datatype",
+                    arguments: [ datatype ]
+                }
+            }]
+        },
+        {
+            targetRegEx: utils.varRegexp,
+            targetMatchIndex: 0,
+            msg: "Avoid using global variables. Those variable names become reserved as implicitly quantified variables across the entire theory. They can lead to confusing type-check errors or accidental binding issues.",
+            severity: DiagnosticSeverity.Information
+        }
+    ];
+    /**
+     * Main function, provides linter diagnostics
+     */
+    provideDiagnostics(document: TextDocument): Diagnostic[] {
         let diag: Diagnostic[] = [];
         let match: RegExpMatchArray = null;
-        const content: string = document.txt.replace(utils.commentRegexp, "");
-        for (let i = 0; i < linter.length; i++) {
-            while (match = linter[i].regexp.exec(content)) {
-                if (match.length > 2 && (!match[1] || match[1] === "")) {
-                    const lines: string[] = content.substring(0,match.index).split("\n");
-                    const line: number = lines.length - 1; // 0-based
-                    const character: number = lines[line].length - 1; // 0-based
-                    let position: Position = { line, character };
-                    let range: Range = {
-                        start: position,
-                        end: { line: position.line, character: position.character + match[2].length }
+        const content: string = document.getText().replace(utils.commentRegexp, "");
+        for (let i = 0; i < this.linter.length; i++) {
+            while (match = this.linter[i].targetRegEx.exec(content)) {
+                if (match?.length > 1) {
+                    const matchIndex: number = this.linter[i].targetMatchIndex;
+                    const doc: TextDocument = TextDocument.create("doc", "PVS", 0, content);
+                    const matchStart: Position = doc.positionAt(match.index);
+                    const matchEnd: Position = doc.positionAt(match.index + match[matchIndex].length);
+                    const rangeAbove: Range = {
+                        start: { line: 0, character: 0 }, 
+                        end: matchStart
                     };
-                    diag.push({
-                        severity: DiagnosticSeverity.Warning,
-                        range: range,
-                        message: linter[i].msg,
-                        source: "PVS Linter"
-                    });
+                    const textAbove: string = document.getText(rangeAbove); //linesAbove.join("\n");
+                    // TODO: the following code should be rewritten in a more generic form to accommodate both pre and post regex
+                    const success: boolean = this.linter[i].preRegEx ? this.linter[i].preRegEx.test(textAbove) : false;
+                    if (!success) {
+                        const range: Range = {
+                            start: matchStart,
+                            end: matchEnd
+                        };
+                        diag.push({
+                            severity: this.linter[i].severity,
+                            range,
+                            message: this.linter[i].msg,
+                            source: `PVS Linter`,
+                            code: i
+                        });
+                    }
                 }
             }
         }
         return diag;
+    }
+    /**
+     * Utility function, returns linter rules
+     */
+    getRules (): LinterRules[] {
+        return this.linter;
     }
 }

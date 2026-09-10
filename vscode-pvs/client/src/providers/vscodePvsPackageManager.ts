@@ -90,18 +90,18 @@ export class VSCodePvsPackageManager {
      * Common text messages displayed in different dialogs
      */
     readonly messages = {
-        setPvsPath: { title: "Select location of PVS executables", isCloseAffordance: false },
+        setPvsPath: { shortTitle: "Select location of PVS executables", title: "Select an installed PVS", isCloseAffordance: false },
         downloadPvs: { title: "Default Installation", isCloseAffordance: false },
-        clonePvs: { title: "Clone PVS", isCloseAffordance: false },
+        clonePvs: { shortTitle: "Clone PVS", title: "Compile PVS from source files (requires SBCL)", isCloseAffordance: false },
         updatePvs: { title: "Update PVS", isCloseAffordance: false },
 		seeAdvancedOptions: { title: "Advanced Options...", isCloseAffordance: false },
-        chooseInstallationFolder: { title: "Choose PVS 8.0 installation folder", isCloseAffordance: false },
+        chooseInstallationFolder: { shortTitle: "Choose PVS installation folder", title: "Install PVS to a specific folder", isCloseAffordance: false },
         selectInstallationFolder: { title: "Use as installation folder", isCloseAffordance: false },
         downloadNASALib: { title: "Install NASALib", isCloseAffordance: false },
         setNASALibPath: { title:  "Select location of NASALib", isCloseAffordance: false },
         updateNASALib: { title: "Update NASALib", isCloseAffordance: false },
         completeInstallationLater: { title: "Complete Installation Later", isCloseAffordance: true },
-        useExternalServer: { title: "Use External Server", isCloseAffordance: false },
+        useExternalServer: { shortTitle: "Use External Server", title: "Use external PVS server", isCloseAffordance: false },
         maybeLater: { title: "Maybe Later", isCloseAffordance: true },
         back: { title: "<< Back", isCloseAffordance: true }
     };
@@ -327,19 +327,20 @@ export class VSCodePvsPackageManager {
 
             if (item.title === this.messages.seeAdvancedOptions.title) { 
                 item = await window.showInformationMessage("Advanced Options", {
-                    detail: `Available Options:\n\n> '${this.messages.chooseInstallationFolder.title}' installs PVS in a specific folder\n\n> '${this.messages.setPvsPath.title}' links vscode-pvs to a specific version of PVS installed on your system\n\n> '${this.messages.useExternalServer.title}' uses an external PVS server`, 
+                    //detail: `Available Options:\n\n> '${this.messages.chooseInstallationFolder.title}' installs PVS in a specific folder\n\n> '${this.messages.setPvsPath.title}' links vscode-pvs to a specific version of PVS installed on your system\n\n> '${this.messages.useExternalServer.title}' uses an external PVS server`, 
                     modal: true }, 
                     this.messages.back,
                     this.messages.chooseInstallationFolder,
                     this.messages.setPvsPath,
-                    this.messages.useExternalServer
+                    this.messages.useExternalServer,
+                    this.messages.clonePvs
                 );
     
                 if (item.title === this.messages.setPvsPath.title) { 
                     askAgain = ! await this.selectPvsPath(); // it restarts the server on success
                 } else if (item.title === this.messages.back.title) { 
                     askAgain = true; // it restarts the server on success
-                } else 	if (item.title === this.messages.chooseInstallationFolder.title) { 
+                } else if (item.title === this.messages.chooseInstallationFolder.title) { 
                     const pvsInstallationFolder: Uri[] = await window.showOpenDialog({
                         canSelectFiles: false,
                         canSelectFolders: true,
@@ -430,6 +431,7 @@ export class VSCodePvsPackageManager {
 					}
 				}
 			}
+        }
 
         if (item.title === this.messages.clonePvs.title) {
             // create terminal to show feedback during download/update operations
@@ -482,7 +484,7 @@ export class VSCodePvsPackageManager {
 							return true;
 						}
 					}
-				}
+				// }
 			}
         }
         return false;
