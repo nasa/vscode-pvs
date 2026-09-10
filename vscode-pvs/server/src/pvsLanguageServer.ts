@@ -1860,7 +1860,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 	 * Utility function, runs the linter on a given file
 	 */
 	async runLinter (uri: string): Promise<void> {
-		if (uri && this.connection) {
+		if (uri && uri.endsWith(".pvs") && this.connection) {
 			const document: TextDocument = this.documents?.get(uri);
 			const txt: string = document?.getText() || await this.readFile(uri);
 			const diagnostics: Diagnostic[] = this.linter.provideDiagnostics(TextDocument.create(uri, "PVS", 0, txt));
