@@ -1225,8 +1225,9 @@ export class History {
         // console.log(`[xterm-autocomplete] pushing ${cmd} to history`);
         if (cmd) {
             opt = opt || {};
-            // remove comments and flatten command before inserting in history
-            let elem: string = cmd.trim().replace(commentRegexp, "").replace(/\n/g, " ").replace(/\s\s+/g, " ");
+            // flatten command before inserting in history
+            // let elem: string = cmd.trim().replace(commentRegexp, "").replace(/\n/g, " ").replace(/\s\s+/g, " ");
+            let elem: string = cmd.trim().replace(/\n/g, " ").replace(/\s\s+/g, " ");
             if (this.sessionType === "prover" && elem.startsWith("(") && elem.endsWith(")")) {
                 elem = elem.substring(1, elem.length - 1).trim();
             }
@@ -1530,12 +1531,13 @@ export class Autocomplete extends Backbone.Model {
                     let elem: string = cmdArray[i].trim();
                     if (elem.startsWith("(") && elem.endsWith(")")) {
                         elem = elem.substring(1, elem.length - 1).trim();
+                        // console.log("[xterm-autocomplete] updateCommandHistory", { elem });
                     }
                     // if (cmd && !hints?.includes(elem)) {
                         this.history.push(elem, opt);
                     // }
                 }
-                // console.log("[xterm-autocomplete] updateCommandHistory", { cmdArray, history: this.history, hints });
+                // console.log("[xterm-autocomplete] updateCommandHistory", { cmdArray, history: this.history });
             }
         }
     }
