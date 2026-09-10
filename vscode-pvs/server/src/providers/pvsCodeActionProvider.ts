@@ -532,6 +532,15 @@ export class PvsCodeActionProvider extends fsUtils.PostTask {
                                     actions = actions.concat(this.linter.getRules()[+diag.code].fixes(dataTypeName));
                                     break;
                                 }
+                                case "quickfix": {
+                                    const quickfix: QuickFixReplace = {
+                                        ...fdesc,
+                                        range,
+                                        newText: "TYPE+"
+                                    };
+                                    actions = actions.concat(this.linter.getRules()[+diag.code].fixes(quickfix));
+                                    break;
+                                }
                                 default: {
                                     console.warn("[pvs-code-action-provider] Warning: unexpected arg type for fix function", argType);
                                 }

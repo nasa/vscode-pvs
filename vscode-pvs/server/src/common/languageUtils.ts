@@ -103,7 +103,9 @@ export const validTermRegExp: RegExp = /[A-Za-z][\w\?₀₁₂₃₄₅₆₇₈
  * - t1[params]: TYPE
  * - t1,t2,..., t3[params],..: TYPE
  */
-export const typesRegexp: RegExp = /^\s*([A-Za-z].+):\s*(?:TYPE\+?)\b/gim;
+export const typesRegexp: RegExp = /^\s*([A-Za-z].*)\s*:\s*(TYPE\+?)\b/gim;
+export const unrestrictedTypeRegexp: RegExp = /^\s*([A-Za-z].*)\s*:\s*(TYPE)(?!\+)\b/gim;
+export const nonemptyTypeRegexp: RegExp = /^\s*([A-Za-z].*)\s*:\s*(TYPE\+)\b/gim;
 
 // group 1 is the list of comma-separated values contained in the expression 
 export const listRegexp: RegExp = /\(:([\(\)\s\+\-\w\/\,\.]*):\)/g;

@@ -1282,6 +1282,10 @@ Disclaimer: the logs could contain information about the system, such as name of
         context.subscriptions.push(commands.registerCommand("vscode-pvs.document-datatype", async (desc: string) => {
             commands.executeCommand('vscode-pvs.pvs-doc', desc, { kind: PvsDocKind.embedded });
         }));
+        // fix-unrestricted-type
+        context.subscriptions.push(commands.registerCommand("vscode-pvs.fix-unrestricted-type", async (quickfix: QuickFixReplace) => {
+            await vscodeUtils.quickFixReplace(quickfix);
+        }));
         context.subscriptions.push(commands.registerCommand("vscode-pvs.pvs-doc", async (desc: PvsTheory | string, opt?: { kind?: PvsDocKind, line?: number }) => {
             if (typeof desc === "string") {
                 await this.fileViewer.pvsDocDatatype(desc, opt.line || 0);

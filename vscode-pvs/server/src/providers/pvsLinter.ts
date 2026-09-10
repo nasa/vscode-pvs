@@ -39,18 +39,18 @@
 import { Diagnostic, DiagnosticSeverity, Range, Position, CodeAction, CodeActionKind, TextDocument } from 'vscode-languageserver';
 import * as utils from '../common/languageUtils';
 import { commentRegexp, theoryRegexp } from '../common/languageUtils';
-import { PvsTheory } from '../common/serverInterface';
+import { PvsTheory, QuickFixReplace } from '../common/serverInterface';
 
 
 /**
  * literal identifying the type of the argument passed to function fixes
  */
-export type FixArgTypeLiteral = "theory" | "datatype";
-export type FixArgType = PvsTheory | string;
+export type FixArgTypeLiteral = "theory" | "datatype" | "quickfix";
+export type FixArgType = PvsTheory | string | QuickFixReplace;
 /**
  * Type of the function for returning fixes
  */
-export type FixProvider = (arg: FixArgType) => CodeAction[];
+export type FixProvider = (arg?: FixArgType) => CodeAction[];
 /**
  * Datatypes for saving a linter rule
  */
@@ -65,6 +65,9 @@ export type LinterRules = {
     fixArgType?: FixArgTypeLiteral, // literal identifying the type of the argument passed to function fixes
     fixes?: FixProvider
 }
+
+export const linterVarRegexp: RegExp = /\b(VAR)\b/gim;
+export const linterUnrestrictedTypeRegexp: RegExp = /\b(TYPE)(?!\+)\b/gim;
 
 /**
  * PVS linter class, identifies anti-patterns, i.e., pieces of code that should be amended
@@ -111,8 +114,24 @@ export class PvsLinter {
         {
             targetRegEx: utils.varRegexp,
             targetMatchIndex: 0,
-            msg: "Avoid using global variables. Those variable names become reserved as implicitly quantified variables across the entire theory. They can lead to confusing type-check errors or accidental binding issues.",
+            msg: "Avoid using global variables.\nExplanation: Global variables become reserved as implicitly quantified variables across the entire theory, they can lead to confusing type-check errors or accidental binding issues)",
             severity: DiagnosticSeverity.Information
+        },
+        {
+            targetRegEx: linterUnrestrictedTypeRegexp,
+            targetMatchIndex: 1,
+            msg: "Replace TYPE with TYPE+\nExplanation: Type definitions should be non-empty.",
+            severity: DiagnosticSeverity.Information,
+            fixArgType: "quickfix",
+            fixes: (quickfix: FixArgType) => [{
+                title: `Replace TYPE with TYPE+`,
+                kind: CodeActionKind.QuickFix,
+                command: {
+                    title: `Replace TYPE with TYPE+`,
+                    command: "vscode-pvs.fix-unrestricted-type",
+                    arguments: [ quickfix ]
+                }
+            }]
         }
     ];
     /**
@@ -125,10 +144,11 @@ export class PvsLinter {
         for (let i = 0; i < this.linter.length; i++) {
             while (match = this.linter[i].targetRegEx.exec(content)) {
                 if (match?.length > 1) {
-                    const matchIndex: number = this.linter[i].targetMatchIndex;
+                    const targetMatchIndex: number = this.linter[i].targetMatchIndex;
                     const doc: TextDocument = TextDocument.create("doc", "PVS", 0, content);
-                    const matchStart: Position = doc.positionAt(match.index);
-                    const matchEnd: Position = doc.positionAt(match.index + match[matchIndex].length);
+                    const regexMatchIndex: number = match.index;
+                    const matchStart: Position = doc.positionAt(regexMatchIndex);
+                    const matchEnd: Position = doc.positionAt(regexMatchIndex + match[targetMatchIndex].length);
                     const rangeAbove: Range = {
                         start: { line: 0, character: 0 }, 
                         end: matchStart
