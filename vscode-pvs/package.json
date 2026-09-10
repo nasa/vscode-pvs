@@ -1,7 +1,7 @@
 {
 	"name": "vscode-pvs8",
 	"description": "Integrates the PVS theorem proving system into Visual Studio Code",
-	"version": "1.0.68",
+	"version": "1.0.69",
 	"author": "NASA LaRC Formal Methods Team",
 	"displayName": "PVS-8",
 	"icon": "icons/pvs-icon-alt.png",
