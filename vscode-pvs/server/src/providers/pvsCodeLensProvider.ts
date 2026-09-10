@@ -216,14 +216,14 @@ export class PvsCodeLensProvider {
                         //         }
                         //     });    
                         // }
-                        codeLens.push({
-                            range,
-                            command: {
-                                title: "pvs2c",
-                                command: "vscode-pvs.pvs2c",
-                                arguments: [ theory ]
-                            }
-                        });
+                        // codeLens.push({
+                        //     range,
+                        //     command: {
+                        //         title: "pvs2c",
+                        //         command: "vscode-pvs.pvs2c",
+                        //         arguments: [ theory ]
+                        //     }
+                        // });
                     }
                 }
             }

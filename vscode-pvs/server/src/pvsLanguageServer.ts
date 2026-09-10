@@ -1828,9 +1828,9 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 		// onDidOpen fires when a document is opened in the editor
 		this.documents.onDidOpen(async (open: TextDocumentChangeEvent) => {
 			// use linter to send additional diagnostics 
-			if (this.linter) {
-				await this.runLinter(open?.document?.uri);
-			}
+			// if (this.linter) {
+			// 	await this.runLinter(open?.document?.uri);
+			// }
 		});
 
 		// onDidSave fires when a document is saved on the editor
@@ -1848,9 +1848,9 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 				// the parser will automatically send new diags to the client
 				await this.parseFileRequest({ fileName, fileExtension, contextFolder });
 				// use linter to send additional diagnostics 
-				if (this.linter) {
-					await this.runLinter(uri);
-				}
+				// if (this.linter) {
+				// 	await this.runLinter(uri);
+				// }
 			}
 		});
 		// Listen to document events triggered by the editor
