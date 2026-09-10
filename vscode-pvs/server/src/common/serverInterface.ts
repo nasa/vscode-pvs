@@ -80,7 +80,8 @@ export declare interface PvsVersionDescriptor {
 	"lisp-version": string,
 	"nasalib-version": string,
 	version: string, // this is the original version string returned by pvs
-	"reported-library-paths"?: string[] 
+	"reported-library-paths"?: string[],
+	"build-date"?: string // PVS build date, ISO format (YYYY-MM-DD HH:MM:SS)
 };
 
 export declare interface VSCodePvsVersionDescriptor {
@@ -579,6 +580,8 @@ export const serverRequest = {
 	downloadWithProgress: "pvs.download-with-progress",
 	installWithProgress: "pvs.install-with-progress",
 
+	checkForUpdatesWithProgress: "pvs.check-for-updates-with-progress",
+
 	openFileWithExternalApp: "pvs.open-file-with-external-app",
 
 	getNasalibDownloader: "pvs.get-nasalib-downloader",
@@ -689,6 +692,16 @@ export interface ListVersionsWithProgressResponse {
 	progressInfo?: boolean,
 	stdOut?: string,
 	stdErr?: string
+};
+export interface CheckForUpdatesWithProgressRequest {
+};
+export interface CheckForUpdatesWithProgressResponse {
+	"stable-url": string, // url of the downloadable version of PVS
+	"stable-date": string, // date of the downloadable version of PVS
+	"pvs-build-date": string, // date of the installed version of PVS
+	msg?: string, // optional message
+	action?: "update" | "none", // optional flag indicating whether the provided response is valid
+	silent?: boolean // flag for suppressing notifications when no updates are available
 };
 export type Downloader = "curl" | "wget";
 export type NASALibDownloader = "git" | Downloader;
@@ -865,9 +878,9 @@ export interface NasalibDownloadDescriptor { pvsPath: string };
 // useful constants
 export const sriUrl: string = "www.csl.sri.com";
 export const pvsUrl: string = "pvs.csl.sri.com";
-export const pvsDownloadUrl: string = `https://${pvsUrl}/downloads/`;
+export const pvsDownloadUrl: string = `https://${pvsUrl}/downloads`;
 export const pvs8Url: string = "github.com/SRI-CSL/PVS";
-export const pvs8DownloadUrl: string = `https://${pvs8Url}/releases/`
+export const pvs8DownloadUrl: string = `https://${pvs8Url}/releases`
 export const NASALibUrl: string = "https://github.com/nasa/pvslib";
 export const NASALibGithubBranch: string = "v8.0";
 export const NASALibGithubFile: string = `https://github.com/nasa/pvslib/archive/${NASALibGithubBranch}.zip`;

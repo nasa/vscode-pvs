@@ -46,7 +46,8 @@ import {
 	ProofFile, ProofNode, ProofStatus, PvsContextDescriptor, PvsDownloadDescriptor,
 	pvsDownloadUrl, PvsFileDescriptor,
 	PvsFormula, PvsTheory, TheoryDescriptor, Downloader, ShellCommand, LookUpTable, PvsTypeDecl, PvsFile, PvsProofState, SFormula,
-	pvs8DownloadUrl
+	pvs8DownloadUrl,
+	CheckForUpdatesWithProgressResponse
 } from '../common/serverInterface';
 import {
 	commentRegexp, endTheoryOrDatatypeRegexp, formulaRegexp, getIcon,
@@ -754,7 +755,7 @@ export function listSubFolders (contextFolder: string): string[] {
 /**
  * Gets the unencoded version of an encoded components of a descriptor.
  */
-export function decodeURIComponents (desc) {
+export function decodeURIComponents (desc: string | any) {
 	if (desc) {
 		if (typeof desc === "string") {
 			return decodeURIComponent(desc);
@@ -869,13 +870,15 @@ export function getDownloadCommand (url: string, opt?: { out?: string }): ShellC
 	if (cmd) {
 		let args: string[] = (cmd === "curl") ? [ "-L" ] // -L allows curl to follow URL redirect.
 			: [ "--show-progress" ]; // wget automatically follows up to 20 URL redirect. ,"--progress=bar:force"
-		args.push(url);
+		args.push(`"${url}"`); // always protect url with double quotes!
 		if (opt?.out) {
 			if (cmd === "curl") {
 				args.push(`-o ${opt.out}`);
 			} else {
 				args.push(`-O ${opt.out}`);
 			}
+		} else {
+			args.push("2>/dev/null"); // this suppresses warnings returned by curl when we are not writing files
 		}
 		return { cmd, args };
 	}
@@ -1483,12 +1486,16 @@ export async function readJprfProofFile (fname: string, opt?: { quiet?: boolean 
 			proofFile = JSON.parse(content);
 		} catch (jsonError) {
 			if (!opt.quiet) {
-				console.error(`[fs-utils] Error: Unable to parse proof file ${fname}`, jsonError.message);
+				if (jsonError instanceof Error) {
+					console.error(`[fs-utils] Error: Unable to parse proof file ${fname}`, jsonError.message);
+				}
 				console.error(`[fs-utils] Storing corrupted file content to ${fname}.err`);
 			}
 			// create a backup copy of the corrupted jprf file, because it might get over-written
 			await renameFile(fname, `${fname}.err`);
-			await writeFile(`${fname}.err.msg`, jsonError.message);
+			if (jsonError instanceof Error) {
+				await writeFile(`${fname}.err.msg`, jsonError.message);
+			}
 		} finally {
 			return proofFile;
 		}
@@ -1888,8 +1895,8 @@ export function contextDescriptor2LookUpTable (ctx: PvsContextDescriptor): LookU
 						line: tdesc.line,
 						character: tdesc.character
 					};
-					if(!table[ctx.contextFolder]) { table[ctx.contextFolder] = []; }
-					table[ctx.contextFolder].push(theory);
+					if(!table.folders[ctx.contextFolder]) { table.folders[ctx.contextFolder] = []; }
+					table.folders[ctx.contextFolder].push(theory);
 					table.theories[theory.theoryName] = [ theory ];
 					// compile formulas
 					const fdescs: FormulaDescriptor[] = tdesc.theorems || [];
@@ -2237,16 +2244,17 @@ export async function saveSummary (fname: string, theoryName: string, summary: s
 
 /**
  * Utility function, creates the command for downloading the list of pvs versions
- * curl -s https://github.com/SRI-CSL/PVS/releases | grep -m 1 /SRI-CSL/PVS/tree/pvs8.1-master
+ * curl -L "https://github.com/SRI-CSL/PVS/releases" | grep -m 1 /SRI-CSL/PVS/tree/pvs8.1-master
  * 
  */
+export const preferredBranch: string = "master";
 export function lsPvsVersions (opt?: { version?: string }): string {
 	const osName: { version?: string, error?: string } = getOs();
 	if (osName && osName.version) {
-		const preferredVersion: string = opt?.version || "8.1";
-		const shellCommand: ShellCommand = getDownloadCommand(pvs8DownloadUrl);
+		// const preferredVersion: string = opt?.version || "8.1";
+		const shellCommand: ShellCommand = getDownloadCommand(pvs8DownloadUrl + `?q=${preferredBranch}`);
 		if (shellCommand?.cmd) {
-			let lsCommand: string = `${shellCommand.cmd} ${shellCommand.args?.join(" ") }`;
+			let lsCommand: string = `${shellCommand.cmd} ${shellCommand.args?.join(" ")}`;
 			if (shellCommand.cmd === "wget") {
 				lsCommand += " -O- "; // this is needed to redirect the output of wget to stdout, otherwise wget will write a file
 			}
@@ -2259,6 +2267,11 @@ export function lsPvsVersions (opt?: { version?: string }): string {
 	}
 	return null;
 }
+
+/**
+ * Utility function to get the date of a commit
+ * curl -s https://api.github.com/repos/SRI-CSL/PVS/commits | grep '"date"'
+ */
 
 /**
  * Utility function, parses the result of lsPvsVersions
@@ -2752,4 +2765,37 @@ export async function findAvailablePort(startPort: number = 23456) {
 	} catch (err) {
 		console.error('Error finding existing SSH tunnels:', err);
 	}
+}
+
+/**
+ * Utility function, checks if the file name is an ADT or CDT file
+ */
+export function adtFile (desc: { fileName: string, fileExtension: string }): boolean {
+	if (desc?.fileName && desc.fileExtension === ".pvs") {
+		return desc.fileName.endsWith("_adt") || desc.fileName.endsWith("_codt");
+	}
+	return false;
+}
+
+/**
+ * Utility function, useful to help with checking if a new version of PVS is available
+ */
+export function verifyUpdateInfo (desc: CheckForUpdatesWithProgressResponse): CheckForUpdatesWithProgressResponse {
+	const diff = (newDate: Date, currentDate: Date): number => {
+		const days: number = Math.ceil((newDate.getTime() - currentDate.getTime()) / (24 * 3600 * 1000));
+		return days;
+	};
+	const N_DAYS: number = 2; // this is a workaround - the version reported by PVS through pvs-meta-info may not be identical to the version indicated in the file name
+	const dd: number = (desc && desc["stable-url"] && desc["stable-date"]) ?
+		diff(new Date(desc["stable-date"]), new Date(desc["pvs-build-date"]))
+		: NaN;
+	const msg: string = dd > N_DAYS ? `New PVS version released on ${desc["stable-date"]}\n\n Would you like to install the new version?` 
+		: -dd > N_DAYS ? "Your PVS version is newer than the latest stable!"
+		: isFinite(dd) ? "Your PVS is up to date!"
+		: "Unable to check for PVS updates, please try again later";
+	return {
+		...desc,
+		msg,
+		action: (dd > N_DAYS) ? "update" : "none"
+	};
 }

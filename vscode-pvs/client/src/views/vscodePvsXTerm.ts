@@ -444,7 +444,7 @@ export class VSCodePvsXTerm extends Backbone.Model implements Terminal {
             if (data.res === "bye!") {
                 xtermMsg = colorUtils.colorText(data.res, colorUtils.getColor(colorUtils.PvsColor.green, this.colorTheme));
             }
-            if (typeof data.res === "object" && terminated) {
+            if (terminated) {
                 this.log("\n" + xtermMsg, {
                     sessionEnd: true
                 });

@@ -97,7 +97,7 @@ export class PvsProofExplorer {
 	protected pvsLanguageServer: PvsLanguageServer;
 
 	readonly DEBUG_LOG: boolean = false;
-	protected log(...args): void {
+	protected log(...args: string[]): void {
 		if (this.DEBUG_LOG) {
 			console.log(`[${fsUtils.generateTimestamp()}] `+args);
 		}
@@ -500,7 +500,7 @@ export class PvsProofExplorer {
 					// 	await this.onStepExecuted({ proofState, currCmd, args: command, lastSequent: i === affectedProofStates.length - 1 }, opt);
 					// }
 					const qed: boolean = await this.checkProofTermination({ proofState, args: command });
-					if (!qed && (affectedProofStates.length === 1 || i > 0)) {
+					if ((!qed && (affectedProofStates.length === 1 || i > 0))) {
 						await this.onStepExecuted({ proofState, /*currCmd, */args: command, lastSequent: i === affectedProofStates.length - 1 }, opt);
 					}
 				}
@@ -1047,9 +1047,6 @@ export class PvsProofExplorer {
 				// disable ghost node if necessary
 				this.ghostNode.notActive();
 
-				// mark proof as proved
-				await this.proved();
-
 				// show sequent in the terminal, if feedback was requested
 				if (!this.autoRunFlag) {
 					// const channelID: string = languageUtils.desc2id(this.formula);
@@ -1059,8 +1056,11 @@ export class PvsProofExplorer {
 						res: this.mrpProofState, 
 						req: desc?.args
 					};
-					this.pvsLanguageServer.getConnection()?.sendRequest(serverEvent.proofCommandResponse, ans);
+					await this.pvsLanguageServer.getConnection()?.sendRequest(serverEvent.proofCommandResponse, ans);
 				}
+
+				// mark proof as proved
+				await this.proved();
 
 				// set mode to lisp
 				this.pvsProxy.lispMode();
@@ -1156,7 +1156,7 @@ export class PvsProofExplorer {
 					res: this.mrpProofState, 
 					req: desc?.args
 				};
-				this.pvsLanguageServer.getConnection()?.sendRequest(serverEvent.proofCommandResponse, ans);
+				await this.pvsLanguageServer.getConnection()?.sendRequest(serverEvent.proofCommandResponse, ans);
 			}
 
 			//--- check other meta-commands: (undo), (undo undo), (postpone), (show-hidden), (comment "..."), (help xxx)
@@ -1537,7 +1537,7 @@ export class PvsProofExplorer {
 					res: this.mrpProofState,
 					req: desc?.args
 				};
-				this.pvsLanguageServer.getConnection()?.sendRequest(serverEvent.proofCommandResponse, ans);
+				await this.pvsLanguageServer.getConnection()?.sendRequest(serverEvent.proofCommandResponse, ans);
 			}
 
 			//--- check other meta-commands: (undo), (undo undo), (postpone), (show-hidden), (comment "..."), (help xxx)
@@ -2091,7 +2091,7 @@ export class PvsProofExplorer {
 		if (flag && this.root && this.root.getProofStatus() === "proved") {
 			this.root.setProofStatus("unchecked");
 		}
-		// send dirtyflag notification to the client
+		// send dirty flag notification to the client
 		if (this.connection && !this.autoRunFlag) {
 			const evt: ProofEditDidUpdateDirtyFlag = { action: "did-update-dirty-flag", flag: this.dirtyFlag };
 			this.connection.sendNotification(serverEvent.proverEvent, evt);
@@ -3366,12 +3366,12 @@ export class PvsProofExplorer {
 	 */
 	async quitProofAndDiscardScript(opt?: { proofId?: string, notifyClient?: boolean }): Promise<void> {
 		opt = opt || {};
-		this.quitProof(opt);
+		await this.quitProof(opt);
 		const discardResponse : PvsResponse = await this.pvsProxy?.discardProofFromFormula(this.formula, this.proofId);
 		let msg: string = null;
 		const success: boolean = !!(discardResponse?.result);
 		if (!success) {
-			msg = discardResponse?.error?.data?.error_string;
+			msg = discardResponse?.error?.data;
 			console.error(msg);
 		}
 	}
@@ -3610,6 +3610,7 @@ export class PvsProofExplorer {
 							response.result.length ?
 								response.result[response.result.length - 1] :
 								response.result;
+						// @ts-ignore
 						if (sequent["prover-session-status"]) {
 							// FIXME: this field is provided only by json-output patch, not by the xmlrpc server -- either use it or don't, adopt a standard solution!
 							// branch closed, or proof completed
@@ -3713,7 +3714,7 @@ export abstract class ProofItem extends TreeItem {
 		this.notVisited({ internalAction: true });
 	}
 	readonly DEBUG_LOG: boolean = false;
-	protected log(...args): void {
+	protected log(...args: string[]): void {
 		if (this.DEBUG_LOG) {
 			console.log(`[${fsUtils.generateTimestamp()}] `+args);
 		}

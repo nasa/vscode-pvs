@@ -60,7 +60,9 @@ import {
 	remoteDetailsDesc,
 	TypeCheckFileRequest,
 	PrettyPrintExpandedRequest,
-	PrettyPrintExpandedResponse
+	PrettyPrintExpandedResponse,
+	CheckForUpdatesWithProgressRequest,
+	CheckForUpdatesWithProgressResponse
 } from './common/serverInterface'
 import { PvsCompletionProvider } from './providers/pvsCompletionProvider';
 import { PvsDefinitionProvider } from './providers/pvsDefinitionProvider';
@@ -861,6 +863,10 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 			this.connection?.sendRequest(serverEvent.typecheckFileResponse, {
 				response,
 				args: request.file
+			});
+			this.connection?.sendNotification(serverRequest.typecheckFile, {
+				response,
+				args: request.file				
 			});
 
 			// // send diagnostics
@@ -2317,8 +2323,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 			}) => {
 				console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.startPvsServer} - param: ${JSON.stringify(request)} `); // #DEBUG
 				// setting the error manager here so I can report errors on starting-up
-				if (!this.pvsErrorManager)
-					this.pvsErrorManager = new PvsErrorManager(this.connection);
+				if (!this.pvsErrorManager) { this.pvsErrorManager = new PvsErrorManager(this.connection); }
 				// this should be called just once at the beginning
 				const success: boolean = await this.startPvsServerRequest(request);
 				if (success) {
@@ -2486,25 +2491,31 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 			});
 
 			this.connection?.onRequest(serverRequest.getNasalibDownloader, async (req: NASALibDownloaderRequest) => {
-			  console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.getNasalibDownloader} - param: ${JSON.stringify(req)} `); // #DEBUG
+				console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.getNasalibDownloader} - param: ${JSON.stringify(req)} `); // #DEBUG
 				const downloader: NASALibDownloader = await PvsPackageManager.getNasalibDownloader(req);
 				const res: NASALibDownloaderResponse = { downloader };
 				this.connection?.sendNotification(serverRequest.getNasalibDownloader, { req, res });
 			});
 			this.connection?.onRequest(serverRequest.listVersionsWithProgress, async (req: ListVersionsWithProgressRequest) => {
-			  console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.listVersionsWithProgress} - param: ${JSON.stringify(req)} `); // #DEBUG
+				console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.listVersionsWithProgress} - param: ${JSON.stringify(req)} `); // #DEBUG
 				const res: ListVersionsWithProgressResponse = await PvsPackageManager.listDownloadableVersionsWithProgress(this.connection, req);
 				this.connection?.sendNotification(serverRequest.listVersionsWithProgress, { req, res });
 			});
 			this.connection?.onRequest(serverRequest.installWithProgress, async (req: InstallWithProgressRequest) => {
-			  console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.installWithProgress} - param: ${JSON.stringify(req)} `); // #DEBUG
+				console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.installWithProgress} - param: ${JSON.stringify(req)} `); // #DEBUG
 				const res: InstallWithProgressResponse = await PvsPackageManager.installWithProgress(this.connection, req);
 				this.connection?.sendNotification(serverRequest.installWithProgress, { req, res });
 			});
 			this.connection?.onRequest(serverRequest.downloadWithProgress, async (req: DownloadWithProgressRequest) => {
-			  console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.downloadWithProgress} - param: ${JSON.stringify(req)} `); // #DEBUG
+				console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.downloadWithProgress} - param: ${JSON.stringify(req)} `); // #DEBUG
 				const res: DownloadWithProgressResponse = await PvsPackageManager.downloadWithProgress(this.connection, req);
 				this.connection?.sendNotification(serverRequest.downloadWithProgress, { req, res });
+			});
+			this.connection?.onRequest(serverRequest.checkForUpdatesWithProgress, async (req: CheckForUpdatesWithProgressRequest) => {
+				console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.checkForUpdatesWithProgress} - param: ${JSON.stringify(req)}`); // #DEBUG
+				const pvsMetaInfo: { "build-date": string } = await this.pvsProxy?.pvsMetaInfo();
+				const res: CheckForUpdatesWithProgressResponse = await PvsPackageManager.checkForUpdates(pvsMetaInfo);
+				this.connection?.sendNotification(serverRequest.checkForUpdatesWithProgress, { req, res });
 			});
 			// this.connection?.onRequest(serverRequest.downloadPvs, async (desc: PvsDownloadDescriptor) => {
 			//   console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.downloadPvs} - param: ${desc} `); // #DEBUG
