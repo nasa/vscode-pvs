@@ -54,7 +54,8 @@ import {
     quickFixAddImportingCommand, VSCodePvsVersionDescriptor, DumpPvsFilesRequest, 
     DumpPvsFilesResponse, UndumpPvsFilesRequest, UndumpPvsFilesResponse, FollowLink,
     TypeCheckFileRequest,
-    PrettyPrintExpandedResponse
+    PrettyPrintExpandedResponse,
+    CheckForUpdatesWithProgressResponse
 } from "./common/serverInterface";
 import { window, commands, ExtensionContext, ProgressLocation, Selection, Uri, workspace } from "vscode";
 import * as vscode from 'vscode';
@@ -222,10 +223,12 @@ export class EventsDispatcher {
 			}
 		});
 		this.client.onRequest(serverEvent.contextUpdate, (desc: PvsContextDescriptor) => {
-		  console.log(`[${fsUtils.generateTimestamp()}] `+`[eventsDispatcher] responding request ${serverEvent.contextUpdate} - param: ${JSON.stringify(desc)} `); // #DEBUG
-			if (this.workspaceExplorer) {
-				this.workspaceExplorer.updateContextFolder(desc, { theoriesFromActiveFile: this.showTheoriesFromActiveFile });
-			}
+            if (desc) {
+                console.log(`[${fsUtils.generateTimestamp()}] `+`[eventsDispatcher] responding request ${serverEvent.contextUpdate} - param: ${JSON.stringify(desc)} `); // #DEBUG
+                if (this.workspaceExplorer) {
+                    this.workspaceExplorer.updateContextFolder(desc, { theoriesFromActiveFile: this.showTheoriesFromActiveFile });
+                }
+            }
 		});
 		this.client.onRequest(serverEvent.latexTheoriesResponse, (desc: { 
             response: PvsResponse, 
@@ -827,7 +830,7 @@ export class EventsDispatcher {
         context.subscriptions.push(commands.registerCommand("vscode-pvs.reboot-pvs", async (info?: string) => {
             // ask the user confirmation before restarting pvs
 			const yesNo: string[] = [ "Yes", "No" ];
-			const msg: string = info || `Reboot pvs?\n\nThis action can resolve situations where the server crashed or is not responding.`;
+			const msg: string = info || `Reboot PVS?\n\nThis action can resolve situations where the server crashed or is not responding.`;
 			const ans: string | undefined = await vscode.window.showInformationMessage(msg, { modal: true }, yesNo[0])
 			if (ans === yesNo[0]) {
                 const currentContext: string = vscodeUtils.getRootPath();
@@ -839,6 +842,9 @@ export class EventsDispatcher {
                 // terminate any prover session
                 this.xterm.dispose();
             }
+        }));
+        context.subscriptions.push(commands.registerCommand("vscode-pvs.check-for-updates", async () => {
+            this.packageManager.checkForUpdatesWithProgress();
         }));
         context.subscriptions.push(commands.registerCommand("vscode-pvs.interrupt-prover", async () => {
             // ask the user confirmation before restarting pvs
@@ -1221,15 +1227,29 @@ Disclaimer: the logs could contain information about the system, such as name of
             }
         }));
         // prettyprint-expanded
-        context.subscriptions.push(commands.registerCommand("vscode-pvs.prettyprint-expanded", (desc: PvsFile) => {
+        context.subscriptions.push(commands.registerCommand("vscode-pvs.prettyprint-expanded", (desc: PvsFile, keywrd: "THEORY" | "DATATYPE" | "CODATATYPE") => {
             if (desc?.fileName) {
-                this.client.sendRequest(serverRequest.prettyprintExpanded, { file: desc }); // async call
-                this.client.onNotification(serverRequest.prettyprintExpanded, (res: PrettyPrintExpandedResponse) => {
-                    vscodeUtils.previewTextDocument(res.ans.fileName + res.ans.fileExtension, res.ans.fileContent, { 
-                        contextFolder: res.ans.contextFolder, 
-                        viewColumn: vscode.ViewColumn.Beside
+                if (keywrd === "THEORY") {
+                    this.client.sendRequest(serverRequest.prettyprintExpanded, { file: desc }); // async call
+                    this.client.onNotification(serverRequest.prettyprintExpanded, (res: PrettyPrintExpandedResponse) => {
+                        vscodeUtils.previewTextDocument(res.ans.fileName + res.ans.fileExtension, res.ans.fileContent, { 
+                            contextFolder: res.ans.contextFolder, 
+                            viewColumn: vscode.ViewColumn.Beside
+                        });
                     });
-                });
+                } else {
+                    this.client.sendRequest(serverRequest.typecheckFile, { file: desc }); // async call
+                    this.client.onNotification(serverRequest.typecheckFile, (res: { response: PvsResponse, args: PvsFile }) => {
+                        if (!res?.response?.error && res.args?.fileName) {
+                            vscodeUtils.showTextDocument({
+                                ...res.args,
+                                fileName: res.args.fileName + (keywrd === "DATATYPE" ? "_adt" : "_codt")
+                            }, {
+                                viewColumn: vscode.ViewColumn.Beside
+                            });
+                        }
+                    });
+                }
             }
         }));
         // view-as-markdown
@@ -2147,7 +2167,7 @@ Disclaimer: the logs could contain information about the system, such as name of
             if (opt.error_type === "dependency") {
                 vscodeUtils.showDependencyError(msg);
             } else {
-                msg = msg || `pvs-server crashed into Lisp.\nTo continue, you may need to Reboot pvs.`;
+                msg = msg || `pvs-server crashed into Lisp.\nTo continue, you may need to Reboot PVS.`;
                 if (opt.fname) {
                     // msg += `\nThe error occurred while processing file [${opt.fname}](file://${opt.fname})`; // vscode is unable to render marked strings in dialogs
                     msg += `\nThe error occurred while processing file ${opt.fname} ${opt?.method}`;

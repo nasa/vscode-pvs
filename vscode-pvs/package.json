@@ -97,6 +97,11 @@
 						"default": true,
 						"description": "PVS Workspace Explorer shows only theories defined in the active PVS file (default: true)"
 					},
+					"pvs.checkForUpdates": {
+						"type": "boolean",
+						"default": true,
+						"description": "Automatically check for PVS updates (default: true)"
+					},
 					"pvs.serviceDependency.node": {
 						"type": "string",
 						"default": "node",
@@ -518,6 +523,11 @@
 			{
 				"command": "vscode-pvs.reboot-pvs",
 				"title": "Reboot PVS",
+				"category": "pvs"
+			},
+			{
+				"command": "vscode-pvs.check-for-updates",
+				"title": "Check for new versions of PVS",
 				"category": "pvs"
 			},
 			{
@@ -2119,12 +2129,17 @@
 		"@vscode/vsce": "^2.32.0",
 		"assert": "^2.1.0",
 		"chai": "^6.2.2",
-		"eslint": "^10.5.0",
-		"mocha": "^11.7.6",
+		"eslint": "^10.8.0",
+		"mocha": "^11.8.0",
 		"ts-node": "^10.9.2"
 	},
 	"overrides": {
-		"punycode": "^2.3.1"
+		"punycode": "^2.3.1",
+		"js-yaml": "^5.2.3",
+		"diff": "^9.0.0",
+		"linkify-it": "^6.1.0",
+		"serialize-javascript": "^7.0.7",
+		"markdown-it": "^15.0.0"
 	},
 	"resolutions": {
 		"mem": "^6.1.0",

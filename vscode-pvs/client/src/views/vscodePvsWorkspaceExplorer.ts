@@ -53,7 +53,6 @@ import * as fsUtils from '../common/fsUtils';
 import * as utils from '../common/languageUtils';
 import { Explorer, VSCodePvsProofExplorer } from './vscodePvsProofExplorer';
 import * as vscodeUtils from '../utils/vscode-utils';
-import { resolve } from 'path';
 import { getActivePvsFile } from '../utils/vscode-utils';
 
 //-- files
@@ -1054,7 +1053,7 @@ export class VSCodePvsWorkspaceExplorer extends Explorer { //implements TreeData
 				}) : candidates;
 				if (opt.tccsOnly && matchingFormula && formulas?.length === 0) {
 					vscodeUtils.showInformationMessage(`Done! (No TCCs were generated for ${matchingFormula})`);
-					return resolve();
+					return;
 				}
 				// keep track of which formulas were skipped (e.g., because they were already proved)
 				let skip: PvsFormula[] = [];

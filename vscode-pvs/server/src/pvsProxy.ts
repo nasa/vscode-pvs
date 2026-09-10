@@ -152,7 +152,7 @@ export class PvsProxy {
 	protected externalServer: boolean;
 
 	protected mode: ServerMode = "lisp";
-	protected proverBusy: boolean = false;
+	// protected proverBusy: boolean = false;
 
 	// variables needed for pvsio evaluation requests from pvsio-web
 	protected initialState: string = null;
@@ -328,7 +328,7 @@ export class PvsProxy {
 					{ method, params, jsonrpc: "2.0", id });
 
 				const jsonReq: string = JSON.stringify(req, null, " ");
-				// console.log(`[${fsUtils.generateTimestamp()}] `+'pvsRequest send: ', jsonReq);
+				console.log(`[${fsUtils.generateTimestamp()}] `+'pvsRequest send: ', jsonReq);
 				this.webSocket.send(jsonReq)
 				// This is the function called when a response comes through the
 				// message handler of activate.
@@ -344,14 +344,16 @@ export class PvsProxy {
 					} else if ("method" in obj) {
 						switch (obj.method) {
 							case 'pvsMessage':
-								if (me.activeProgressReporters[id])
+								if (me.activeProgressReporters[id]) {
 									me.activeProgressReporters[id](obj.message);
-								else
+								} else {
 									console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsProxy.pvsRequest pendingRequest] message received from PVS but cliListener not set. msg: ${obj.message}`);
+								}
 								break;
-							default:
+							default: {
 								console.log(`[${fsUtils.generateTimestamp()}] `+'[pvsProxy.pvsRequest pendingRequest] unknown');
 								console.dir(obj, { depth: null });
+							}
 						}
 					} else {
 						console.log(`[${fsUtils.generateTimestamp()}] `+'Bad obj:');
@@ -489,7 +491,7 @@ export class PvsProxy {
 		this.webSocket.on('redirect', () => {
 			console.log(`[${fsUtils.generateTimestamp()}] `+"[pvsProxy.startWebSocket] redirect");
 		});
-		this.webSocket.on('upgrade', (response) => {
+		this.webSocket.on('upgrade', (response: any) => {
 			console.log(`[${fsUtils.generateTimestamp()}] `+"[pvsProxy.startWebSocket] upgrade");
 		});
 		this.webSocket.on('pong', () => {
@@ -501,7 +503,7 @@ export class PvsProxy {
 		this.webSocket.on('ping', () => {
 			console.log(`[${fsUtils.generateTimestamp()}] `+"[pvsProxy.startWebSocket] PING");
 		});
-		this.webSocket.on('error', (error) => {
+		this.webSocket.on('error', (error: { code: any; errors: any; }) => {
 			console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsProxy.startWebSocket] Error on starting: ${error.code} - ${error.errors}`);
 			// If the connection was refused, we retry, in case PVS is still starting
 
@@ -548,19 +550,19 @@ export class PvsProxy {
 		});
 		this.webSocket.on('close', async () => {
 			console.log(`[${fsUtils.generateTimestamp()}] `+"[pvsProxy.startWebSocket] CLOSE");
-			if (!(this.externalServer || this.remoteActive)) {
-				setTimeout(() => {
-					if (this.pvsServerProcessStatus === ProcessCode.SUCCESS) this.startWebSocket();
-				}, 5000);
-			}
+			setTimeout(() => {
+				if (this.pvsServerProcessStatus === ProcessCode.SUCCESS) this.startWebSocket();
+			}, 5000);
 		});
 		let lib_path_returned = false;
 		let process_code_returned: number;
 		this.webSocket.on('message', async (msg: string) => {
 			const obj = JSON.parse(msg);
 			// Should check for valid JSON-RPC,
-			console.log(`[${fsUtils.generateTimestamp()}] `+'[pvsProxy.startWebSocket] webSocket.on message: ', JSON.stringify(this.pendingRequests)); // debug
-			console.log(`[${fsUtils.generateTimestamp()}] `+'[pvsProxy.startWebSocket]  obj = ', obj); // debug
+			if((this.pendingRequests as object[]).length > 0) {
+				console.log(`[${fsUtils.generateTimestamp()}] `+'[pvsProxy.startWebSocket] webSocket.on(\'message\') - pending requests: ', JSON.stringify(this.pendingRequests)); // debug
+			}
+			console.log(`[${fsUtils.generateTimestamp()}] `+'[pvsProxy.startWebSocket] webSocket.on(\'message\') - message = ', obj); // debug
 			// show some action in the status bar, so the user knows what is going on
 			if (obj?.message && typeof obj.message === "string" 
 					&& !(obj.message.toLocaleLowerCase().includes("parsing") || obj.message.toLocaleLowerCase().includes("parsed"))) { // exclude parsing messages, as these are generated quite often and parsing is almost instantaneous
@@ -801,11 +803,9 @@ export class PvsProxy {
 		});
 		this.interruptConn.on('close', async () => {
 			console.log(`[${fsUtils.generateTimestamp()}] `+"[pvsProxy.startInterruptionWebSocket]  CLOSE");
-			if (!(this.externalServer || this.remoteActive)) {
-				setTimeout(() => {
-					if (this.pvsServerProcessStatus === ProcessCode.SUCCESS) this.startInterruptionWebSocket();
-				}, 5000);
-			}
+			setTimeout(() => {
+				if (this.pvsServerProcessStatus === ProcessCode.SUCCESS) this.startInterruptionWebSocket();
+			}, 5000);
 		});
 		this.interruptConn.on('message', (msg: string) => {
 			const obj = JSON.parse(msg);
@@ -2453,14 +2453,38 @@ export class PvsProxy {
 			pvsLibPaths = pvsLibPathsResponse.result.split("\0").slice(0,-1);
 		}
 
+		let pvsMetaInfo: { "build-date": string } = await this.pvsMetaInfo();
+		if (pvsMetaInfo && pvsMetaInfo["build-date"]) {
+			const date: Date = new Date(pvsMetaInfo["build-date"]);
+			console.log(date);
+		}
+		
 		this.pvsVersionInfo = {
 			"pvs-version": pvsVersion,
 			"lisp-version": lispVersion,
 			"nasalib-version": nasaLibVersion,
 			version: pvsVersionResponse.result,
-			"reported-library-paths": pvsLibPaths
+			"reported-library-paths": pvsLibPaths,
+			"build-date": pvsMetaInfo ? pvsMetaInfo["build-date"] : null
 		}
 		return this.pvsVersionInfo;
+	}
+
+	/**
+	 * Utility function, return PVS meta info (version name, date)
+	 */
+	async pvsMetaInfo (): Promise<{ "build-date": string }> {
+		let pvsMetaInfo: PvsResponse = await this.lisp(`(pvs-meta-info)`); // await this.pvsRequest("pvs-meta-info");
+		if (pvsMetaInfo?.result) {
+			const regex: RegExp = new RegExp(/build-date.+(\d\d\d\d-\d\d-\d\d\s+\d\d:\d\d:\d\d\s+[+-]\d+)/g);
+			const match: RegExpMatchArray = regex.exec(pvsMetaInfo.result);
+			if (match.length > 1) {
+				return {
+					"build-date": match[1]
+				};
+			}
+		}
+		return null;
 	}
 
 	//--------------------------------------------------

@@ -83,6 +83,7 @@ const cmds: string[] = [
 	"add-pvs-library",
 	"pvs-library-path",
 	"view-pvs-library-path",
+	"check-for-updates", // check for pvs updates
 	"reboot-pvs",
 	"restart-pvs",
 	"reset-pvs",
@@ -305,6 +306,10 @@ export class VSCodePvsEmacsBindingsProvider {
 					commands.executeCommand('vscode-pvs.reboot-pvs');
 					break;
 				}
+				case "check-for-updates": {
+					commands.executeCommand('vscode-pvs.check-for-updates');
+					break;
+				}
 				case "install-pvs":
 				case "reinstall-pvs": {
 					commands.executeCommand('vscode-pvs.install-pvs');
@@ -383,7 +388,7 @@ export class VSCodePvsEmacsBindingsProvider {
 		const commandPrefix: string = (universalCommand? "C-u": 
 			this.enteringUniversalCommand? "C-u " + this.metax: this.metax);
 		if(!this.enteringUniversalCommand) {
-      this.inputBox = window.createInputBox();
+      		this.inputBox = window.createInputBox();
 			this.enteringUniversalCommand = universalCommand;
 		}
 		this.statusBar.showMsg(commandPrefix);

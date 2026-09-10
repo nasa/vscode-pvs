@@ -207,8 +207,7 @@ export class VSCodePvsStatusBar {
     showProgress (msg: string, tooltip?: string): void {
         if (!this.runningFlag) {
             if (msg) {
-                if (tooltip)
-                    this.pvsStatus.setTooltip(tooltip);
+                if (tooltip) { this.pvsStatus.setTooltip(tooltip); }
                 this.pvsStatus.icon("");
                 this.pvsStatus.text(`$(gear~spin) ${msg}`);
                 this.pvsStatus.show();
@@ -299,6 +298,9 @@ export class VSCodePvsStatusBar {
             if (extras.length) {
                 msg += ` (${extras.join(" + ")})`;
             }
+            if (this.pvsVersionInfo["build-date"]) {
+                msg += `\n(Build ${this.pvsVersionInfo["build-date"]})`;
+            }
             if (opt.trailingNote) {
                 msg += opt.trailingNote;
             }
@@ -336,7 +338,7 @@ export class VSCodePvsStatusBar {
     }
     showRestartButton (): void {
         this.restartPvs.icon("");
-        this.restartPvs.text(`$(debug-restart)  Reboot pvs`);
+        this.restartPvs.text(`$(debug-restart)  Reboot PVS`);
         this.restartPvs.command("vscode-pvs.reboot-pvs");
         this.restartPvs.show();
     }
