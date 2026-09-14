@@ -4,6 +4,7 @@ import { PvsFormula } from "../server/src/common/serverInterface";
 import { DEFAULT_PVS_WEBSOCKET_PORT, PvsProxy } from '../server/src/pvsProxy'; // XmlRpcSystemMethods
 import { label, configFile, sandboxExamples } from './test.utils';
 import { expect } from 'chai'
+import 'mocha';
 
 import * as path from 'path';
 export const helloworldExamples: string = path.join(__dirname, "helloworld");
@@ -79,6 +80,7 @@ describe("pvs-proxy", () => {
             'collect-theory-usings',
             'delete-proof-of-formula',
             'find-declaration',
+            'generate-test-cases', // new in pvs8.1
             'get-proof-scripts',
             'help',
             'interrupt',
