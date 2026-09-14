@@ -2481,7 +2481,7 @@ export class PvsProxy {
 		if (pvsMetaInfo?.result) {
 			const regex: RegExp = new RegExp(/build-date.+(\d\d\d\d-\d\d-\d\d\s+\d\d:\d\d:\d\d\s+[+-]\d+)/g);
 			const match: RegExpMatchArray = regex.exec(pvsMetaInfo.result);
-			if (match.length > 1) {
+			if (match?.length > 1) {
 				return {
 					"build-date": match[1]
 				};

@@ -119,7 +119,7 @@ interface Settings {
 
 // PVS Language Server class
 export class PvsLanguageServer extends fsUtils.PostTask {
-	protected MAX_PARALLEL_PROCESSES: number = 1; // pvs 7.1 currently does not support parallel processes
+	protected MAX_PARALLEL_PROCESSES: number = 1;
 	readonly MIN_PVS_VERSION: number = 8.0;
 
 	protected diags: ContextDiagnostics = {}; 
@@ -188,8 +188,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 		};
 
 		
-		console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer./constructor/] vscode-pvs version: 2024-10-16`); // #DEBUG
-
+		console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer./constructor/]`); // #DEBUG
 		try {
 			// Create a connection channel to allow clients to connect.
 			// The connection uses Node's IPC as a transport. Includes all proposed LSP features.
@@ -202,7 +201,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 			this.connection?.listen();
 		} catch (connectionError) {
 			console.warn(`[pvs-server] Warning: Unable to create LSP connection with client front-end`);
-		} 
+		}
 	}
 	
 	/**
@@ -2062,7 +2061,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 		if (res && res.result) {
 			const contextFolder: string = res.result;
 			const contextFiles: FileList = await fsUtils.listPvsFiles(contextFolder);
-			const nfiles: number = contextFiles.fileNames.length;
+			const nfiles: number = contextFiles.fileNames?.length;
 			this.connection?.sendRequest(serverEvent.workspaceStats, { contextFolder, files: nfiles });
 		}
 	}
