@@ -881,16 +881,19 @@ export class EventsDispatcher {
         }));
         context.subscriptions.push(commands.registerCommand("xterm-pvs.send-command", async (desc: { cmd: string }) => {
             if (this.xterm && desc?.cmd?.trim()) {
-                if (this.uiDebouncer) {
-                    // do nothing - this prevents double clicks on the widget
-                } else {
-                    // wait 300ms to rule out double click
-                    this.uiDebouncer = setTimeout(async () => {
-                        this.xterm?.write(desc.cmd);
-                        await this.xterm?.sendTextToServer(desc.cmd);
-                        this.uiDebouncer = null;
-                    }, 300);
-                }
+                // if (this.uiDebouncer) {
+                //     // do nothing - this prevents double clicks on the "step" widget in proof explorer
+                // } else {
+                //     // wait 300ms to rule out double click
+                //     this.uiDebouncer = setTimeout(async () => {
+                //         this.xterm?.write(desc.cmd);
+                //         await this.xterm?.sendTextToServer(desc.cmd);
+                //         this.uiDebouncer = null;
+                //     }, 300);
+                // }
+                this.xterm?.write(desc.cmd);
+                await this.xterm?.sendTextToServer(desc.cmd);
+                this.uiDebouncer = null;
             }
         }));
         context.subscriptions.push(commands.registerCommand("vscode-pvs.interrupt-and-quit-prover", async () => {
