@@ -62,7 +62,8 @@ import {
 	PrettyPrintExpandedRequest,
 	PrettyPrintExpandedResponse,
 	CheckForUpdatesWithProgressRequest,
-	CheckForUpdatesWithProgressResponse
+	CheckForUpdatesWithProgressResponse,
+	PvsServerDescriptor
 } from './common/serverInterface'
 import { PvsCompletionProvider } from './providers/pvsCompletionProvider';
 import { PvsDefinitionProvider } from './providers/pvsDefinitionProvider';
@@ -101,15 +102,6 @@ export declare interface ContextDiagnostics {
 		isTypecheckError: boolean,
 		needsTheoryDoc?: boolean
 	}
-};
-
-export declare interface PvsServerDescriptor {
-	pvsPath?: string, 
-	pvsLibraryPath?: string, 
-	contextFolder?: string, 
-	externalServer?: boolean, 
-	webSocketPort: number, 
-	remote: remoteDetailsDesc
 };
 
 // Example server settings, this is not used at the moment
@@ -2190,7 +2182,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 	 * @param desc 
 	 */
 	protected async startPvsServerRequest (
-		desc: { pvsPath: string, pvsLibraryPath: string, contextFolder?: string, externalServer?: boolean, webSocketPort: number, remote: remoteDetailsDesc }
+		desc: PvsServerDescriptor
 	): Promise<boolean> {
 		// make sure that all dependencies are installed; an error will be shown to the user if some dependencies are missing
 		const dependencies: boolean = await this.checkDependencies();
@@ -2386,14 +2378,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 					await this.pvsProxy?.killPvsServer();
 				}
 			});
-			this.connection?.onRequest(serverRequest.startPvsServer, async (request: { 
-				pvsPath: string, 
-				pvsLibraryPath: string, 
-				contextFolder?: string, 
-				externalServer?: boolean, 
-				webSocketPort: number,
-				remote: remoteDetailsDesc
-			}) => {
+			this.connection?.onRequest(serverRequest.startPvsServer, async (request: PvsServerDescriptor) => {
 				console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageServer] responding request ${serverRequest.startPvsServer} - param: ${JSON.stringify(request)} `); // #DEBUG
 				// setting the error manager here so I can report errors on starting-up
 				if (!this.pvsErrorManager) { this.pvsErrorManager = new PvsErrorManager(this.connection); }
