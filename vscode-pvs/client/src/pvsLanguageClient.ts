@@ -49,7 +49,7 @@ import { VSCodePvsProofExplorer } from './views/vscodePvsProofExplorer';
 import * as fsUtils from './common/fsUtils';
 import { VSCodePvsStatusBar } from './views/vscodePvsStatusBar';
 import { EventsDispatcher } from './eventsDispatcher';
-import { FileDescriptor, PvsFile, PvsVersionDescriptor, serverEvent, serverRequest } from "./common/serverInterface";
+import { FileDescriptor, PvsFile, PvsVersionDescriptor, serverEvent, serverRequest, PvsServerDescriptor } from "./common/serverInterface";
 import * as vscodeUtils from './utils/vscode-utils';
 import { VSCodePvsPackageManager } from './providers/vscodePvsPackageManager';
 import { VSCodePvsProofMate } from './views/vscodePvsProofMate';
@@ -312,25 +312,27 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 					const remoteDetails = vscodeUtils.getRemoteDetail(this.context);
 					this.statusBar.showProgress(msg);
 					// window.showInformationMessage(msg);
-					this.client.sendRequest(serverRequest.startPvsServer, {
+					const req: PvsServerDescriptor = {
 						pvsPath: this.pvsPath, 
 						pvsLibraryPath: this.pvsLibraryPath, 
 						externalServer: vscodeUtils.getConfigurationFlag("pvs.externalServer"),
 						webSocketPort: vscodeUtils.getConfigurationValue("pvs.initialPortNumber"),
 						remote: remoteDetails
-					}); // the server will use the last context folder it was using	
+					};
+					this.client.sendRequest(serverRequest.startPvsServer, req); // the server will use the last context folder it was using	
 				} else if (remoteDetailsChanged) {
 					const msg: string = `Restarting PVS from ${this.pvsPath}`;
 					const remoteDetails = vscodeUtils.getRemoteDetail(this.context);
 					this.statusBar.showProgress(msg);
 					// window.showInformationMessage(msg);
-					this.client.sendRequest(serverRequest.startPvsServer, {
+					const req: PvsServerDescriptor = {
 						pvsPath: this.pvsPath, 
 						pvsLibraryPath: this.pvsLibraryPath, 
 						externalServer: vscodeUtils.getConfigurationFlag("pvs.externalServer"),
 						webSocketPort: vscodeUtils.getConfigurationValue("pvs.initialPortNumber"),
 						remote: remoteDetails
-					});
+					};
+					this.client.sendRequest(serverRequest.startPvsServer, req);
 				}
 			}
 
@@ -535,6 +537,8 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 			});
 			// set vscode context variable pvs-server-active to true -- this will create the PVS icon on the activity bar
 			commands.executeCommand('setContext', 'pvs-server-active', true);
+			// temporarily disable codelens while waiting for the server to start
+			// vscodeUtils.disableCodeLens();
 			// create handler for pvsServerReady event
 			this.client.onRequest(serverEvent.pvsServerReady, async (info: PvsVersionDescriptor) => {
 				console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsLanguageClient] responding request ${serverEvent.pvsServerReady} - param: ${info} `); // #DEBUG
@@ -574,6 +578,9 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 						this.client.sendRequest(serverRequest.getContextDescriptor, { contextFolder: folder });
 					}
 				}
+
+				// activate codelens
+				// vscodeUtils.activateCodeLens();
 
 				// check for PVS updates
 				setTimeout (() => {

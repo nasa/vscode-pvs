@@ -447,6 +447,27 @@ export async function clearPvsLibraryPath (): Promise<void> {
     await vscode.workspace.getConfiguration().update("pvs.pvsLibraryPath", undefined, vscode.ConfigurationTarget.Global);
 }
 /**
+ * Utility function, toggles codelens
+ */
+export async function toggleCodeLens (): Promise<boolean> {
+    const val: boolean = !!(await vscode.workspace.getConfiguration("pvs.serviceProvider.codelens"));
+    const newVal: boolean = !val;
+    await vscode.workspace.getConfiguration().update("pvs.serviceProvider.codelens", newVal, vscode.ConfigurationTarget.Global);
+    return newVal;
+}
+/**
+ * Utility function, activates codelens
+ */
+export async function activateCodeLens (): Promise<void> {
+    await vscode.workspace.getConfiguration().update("pvs.serviceProvider.codelens", true, vscode.ConfigurationTarget.Global);
+}
+/**
+ * Utility function, activates codelens
+ */
+export async function disableCodeLens (): Promise<void> {
+    await vscode.workspace.getConfiguration().update("pvs.serviceProvider.codelens", false, vscode.ConfigurationTarget.Global);
+}
+/**
  * Utility function, returns the content of the configuration variable pvs.pvsLibraryPath
  */
 export function getPvsLibraryPath (): string {

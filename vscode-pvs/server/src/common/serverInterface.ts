@@ -151,6 +151,14 @@ export declare interface PvsListDeclarationsRequest {
 	line?: number;
 	character?: number;
 }
+export declare interface PvsServerDescriptor {
+	pvsPath?: string, 
+	pvsLibraryPath?: string, 
+	contextFolder?: string, 
+	externalServer?: boolean, 
+	webSocketPort: number, 
+	remote: remoteDetailsDesc
+};
 
 // export declare interface PvsListDeclarationsResponse {
 // 	file?: string;
