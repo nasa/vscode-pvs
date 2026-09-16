@@ -1026,7 +1026,7 @@ export function prf2jprf (desc: {
                 // remove comments
                 return !/\s*\";;;/.test(elem);
             });
-			const script: string = prf.join().replace(/\s*\n+\s*/g, " ").replace(/\s\s+/g, " ").replace(/\\+/g, "\\"); // remove all \n, extra spaces, and extra-long-sequences \\\\\\ introduced by pvs in the expression
+			const script: string = prf.join(" ").replace(/\s*\n+\s*/g, " ").replace(/\s\s+/g, " ").replace(/\\+/g, "\\"); // remove all \n, extra spaces, and extra-long-sequences \\\\\\ introduced by pvs in the expression
 			// capture group 1 is proofName
 			// capture group 2 is formulaName,
 			// capture group 3 is proofTree
