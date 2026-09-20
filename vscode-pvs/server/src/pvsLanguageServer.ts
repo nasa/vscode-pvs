@@ -1827,7 +1827,11 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 
 		// onDidOpen fires when a document is opened in the editor
 		this.documents.onDidOpen(async (open: TextDocumentChangeEvent) => {
+<<<<<<< Updated upstream
 			// use linter to send additional diagnostics 
+=======
+			// run PVS linter 
+>>>>>>> Stashed changes
 			if (this.linter) {
 				await this.runLinter(open?.document?.uri);
 			}
@@ -1880,7 +1884,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 		this.codeLensProvider = new PvsCodeLensProvider(this);
 		this.renameProvider = new PvsRenameProvider(this.connection);
 		this.hoverProvider = new PvsHoverProvider(this.definitionProvider);
-		this.linter = new PvsLinter(); // not used for the moment
+		this.linter = new PvsLinter();
 		this.proofExplorer = new PvsProofExplorer(this.connection, this.pvsProxy, this);
 		this.pvsSearchEngine = new PvsSearchEngine(this.connection, this);
 		this.pvsCodeActionProvider = new PvsCodeActionProvider(this.connection, { linter: this.linter });

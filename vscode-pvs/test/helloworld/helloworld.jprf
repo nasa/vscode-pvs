@@ -36,8 +36,8 @@
     "theory": "helloworld",
     "formula": "foo",
     "status": "proved",
-    "prover": "PVS 7.1.0 (Allegro CL Enterprise Edition)",
-    "shasum": "ff98c6b33a98191aa5165f6350687a77082a443008463bf80a6305a241845586"
+    "prover": "PVS 8.1 (SBCL 2.6.3)",
+    "shasum": "53f26c78d64d17926ad389a80143bdf1826d1bf8781bd223ebb9fcc5ae391acf"
    },
    "proofTree": {
     "branch": "",
@@ -46,7 +46,7 @@
     "rules": [
      {
       "branch": "",
-      "name": "(propax)",
+      "name": "(PROPAX)",
       "type": "proof-command",
       "rules": []
      }

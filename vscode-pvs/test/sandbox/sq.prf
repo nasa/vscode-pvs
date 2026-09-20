@@ -1,19 +1,34 @@
-(sq
- (sq_TCC1 0
-  (sq_TCC1-1 nil 3809190315 ("" (subtype-tcc) nil nil) nil nil
-   (sq subtype "number_fields.*(sq.a, sq.a)" "nonneg_real")))
- (sq_neg 0
-  (sq_neg-1 nil 3809364627
-   ("" (skosimp*) (("" (postpone) nil nil)) nil) nil shostak))
- (sq_pos 0
-  (sq_pos-1 nil 3809364723 ("" (postpone) nil nil) nil shostak))
- (sq_times 0
-  (sq_times-1 nil 3809372312 ("" (postpone) nil nil) nil shostak))
- (sq_div_TCC1 0
-  (sq_div_TCC1-1 nil 3809190315 ("" (subtype-tcc) nil nil) nil nil
-   (sq_div subtype "sq.sq(sq.d)" "nznum")))
- (sq_plus_eq_0 0
-  (sq_plus_eq_0-1 nil 3809190315
-   ("" (grind) (("1" (postpone) nil nil) ("2" (postpone) nil nil)) nil)
-   nil shostak)))
+(|sq|
+ (|sq_TCC1| 0
+  (|sq_TCC1-1| NIL 3809190315 ("" (SUBTYPE-TCC) NIL NIL) NIL NIL
+   (|sq| SUBTYPE "a * a" "nonneg_real" (10 23 10 26))))
+ (|sq_neg| 0 (|sq_neg-4| "" 3998511538 ("" (POSTPONE) NIL NIL) NIL SHOSTAK)
+  (|sq_neg-3| "" 3998511538 ("" (POSTPONE) NIL NIL) NIL SHOSTAK)
+  (|sq_neg-12| "" 3998342353 ("" (POSTPONE) NIL NIL) NIL SHOSTAK)
+  (|sq_neg-11| "" 3998342353 ("" (POSTPONE) NIL NIL) NIL SHOSTAK)
+  (|sq_neg-10| "" 3998342090 ("" (POSTPONE) NIL NIL) NIL SHOSTAK)
+  (|sq_neg-9| "" 3998342090 ("" (POSTPONE) NIL NIL) NIL SHOSTAK)
+  (|sq_neg-2| "" 3998341770 ("" (POSTPONE) NIL NIL) NIL SHOSTAK)
+  (|sq_neg-0| "" 3998341769 ("" (POSTPONE) NIL NIL) NIL SHOSTAK)
+  (|sq_neg-1| |nil| 3809364627 ("" (SKOSIMP*) (("" (POSTPONE) NIL NIL)) NIL)
+   NIL SHOSTAK))
+ (|sq_pos| 0 (|sq_pos-1| |nil| 3809364723 ("" (POSTPONE) NIL NIL) NIL SHOSTAK))
+ (|sq_times| 0
+  (|sq_times-1| |nil| 3809372312 ("" (POSTPONE) NIL NIL) NIL SHOSTAK))
+ (|sq_div_TCC1| 0
+  (|sq_div_TCC1-1| NIL 3809190315 ("" (SUBTYPE-TCC) NIL NIL) NIL NIL
+   (|sq_div| SUBTYPE "sq(d)" "nznum" (32 54 32 59))))
+ (|sq_plus_eq_0| 2
+  (|sq_plus_eq_0-2| "" 3998511582
+   ("" (GRIND)
+    ((#A((1) BASE-CHAR . "1") (POSTPONE) NIL NIL)
+     (#A((1) BASE-CHAR . "2") (POSTPONE) NIL NIL))
+    NIL)
+   NIL SHOSTAK)
+  (|sq_plus_eq_0-0| "" 3998341836
+   ("" (GRIND) (("1" (POSTPONE) NIL NIL) ("2" (POSTPONE) NIL NIL)) NIL) NIL
+   SHOSTAK)
+  (|sq_plus_eq_0-1| |nil| 3809190315
+   ("" (GRIND) (("1" (POSTPONE) NIL NIL) ("2" (POSTPONE) NIL NIL)) NIL) NIL
+   SHOSTAK)))
 
