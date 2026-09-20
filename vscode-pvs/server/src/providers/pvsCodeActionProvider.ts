@@ -513,9 +513,9 @@ export class PvsCodeActionProvider extends fsUtils.PostTask {
                     const diag: Diagnostic = context.diagnostics[i];
                     if (diag.source?.startsWith("PVS Linter")) {
                         if (+diag.code >= 0 && isFinite(diag.range?.start?.line)) {
-                            const argType: FixArgTypeLiteral = this.linter.getRules()[+diag.code].fixArgType;
-                            switch (argType) {
-                                case "theory": {
+                            const ruleId: string = this.linter.getRules()[+diag.code].ruleId;
+                            switch (ruleId) {
+                                case "theory-doc": {
                                     // const content: string = document.getText().replace(commentRegexp, "");
                                     // let theoryName: string = fsUtils.findTheoryName(content, diag.range.start.line);
                                     const theoryName: string = document.getText(range);
@@ -527,22 +527,45 @@ export class PvsCodeActionProvider extends fsUtils.PostTask {
                                     actions = actions.concat(this.linter.getRules()[+diag.code].fixes(theory));
                                     break;
                                 }
-                                case "datatype": {
+                                case "datatype-doc": {
                                     const dataTypeName: string = document.getText(range);
                                     actions = actions.concat(this.linter.getRules()[+diag.code].fixes(dataTypeName));
                                     break;
                                 }
-                                case "quickfix": {
-                                    const quickfix: QuickFixReplace = {
-                                        ...fdesc,
-                                        range,
-                                        newText: "TYPE+"
-                                    };
-                                    actions = actions.concat(this.linter.getRules()[+diag.code].fixes(quickfix));
+                                case "var": {
+                                    break;
+                                }
+                                case "unrestricted-type": {
+                                    const oldText: string = document.getText(range);
+                                    // sanity check
+                                    if (oldText) {
+                                        const quickfix: QuickFixReplace = {
+                                            ...fdesc,
+                                            range,
+                                            oldText,
+                                            newText: "TYPE+"
+                                        };
+                                        actions = actions.concat(this.linter.getRules()[+diag.code].fixes(quickfix));
+                                    }
+                                    break;
+                                }
+                                case "autorewrite": {
+                                    const oldText: string = document.getText(range);
+                                    // sanity check
+                                    if (oldText) {
+                                        const quickfix: QuickFixReplace = {
+                                            ...fdesc,
+                                            range,
+                                            oldText,
+                                            newText: ""
+                                        };
+                                        actions = actions.concat(this.linter.getRules()[+diag.code].fixes(quickfix));
+                                    }
                                     break;
                                 }
                                 default: {
-                                    console.warn("[pvs-code-action-provider] Warning: unexpected arg type for fix function", argType);
+                                    console.log(`[pvs-code-action] Warning: unhandled linter rule`, ruleId);
+                                    break;                                    
                                 }
                             }
                         }

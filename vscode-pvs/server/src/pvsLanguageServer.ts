@@ -1827,11 +1827,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 
 		// onDidOpen fires when a document is opened in the editor
 		this.documents.onDidOpen(async (open: TextDocumentChangeEvent) => {
-<<<<<<< Updated upstream
-			// use linter to send additional diagnostics 
-=======
 			// run PVS linter 
->>>>>>> Stashed changes
 			if (this.linter) {
 				await this.runLinter(open?.document?.uri);
 			}
@@ -1867,7 +1863,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 		if (uri && uri.endsWith(".pvs") && this.connection) {
 			const document: TextDocument = this.documents?.get(uri);
 			const txt: string = document?.getText() || await this.readFile(uri);
-			const diagnostics: Diagnostic[] = this.linter.provideDiagnostics(TextDocument.create(uri, "PVS", 0, txt));
+			const diagnostics: Diagnostic[] = this.linter?.provideDiagnostics(TextDocument.create(uri, "PVS", 0, txt));
 			if (diagnostics?.length) {
 				this.connection.sendDiagnostics({ uri, diagnostics });
 			}

@@ -1218,6 +1218,7 @@ export interface LookUpTable {
 export const quickFixReplaceCommand: string = "vscode-pvs.quick-fix-replace-command";
 export interface QuickFixReplace extends PvsFile {
 	range: Range,
+	oldText?: string,
 	newText: string
 }
 export const quickFixAddImportingCommand: string = "vscode-pvs.quick-fix-add-importing-command";

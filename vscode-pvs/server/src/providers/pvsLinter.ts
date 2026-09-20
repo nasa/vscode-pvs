@@ -45,7 +45,7 @@ import { PvsTheory, QuickFixReplace } from '../common/serverInterface';
 /**
  * literal identifying the type of the argument passed to function fixes
  */
-export type FixArgTypeLiteral = "theory" | "datatype" | "quickfix";
+export type FixArgTypeLiteral = "theory" | "datatype" | "quickfix" | "autorewrite";
 export type FixArgType = PvsTheory | string | QuickFixReplace;
 /**
  * Type of the function for returning fixes
@@ -55,6 +55,7 @@ export type FixProvider = (arg?: FixArgType) => CodeAction[];
  * Datatypes for saving a linter rule
  */
 export type LinterRules = {
+    ruleId: string, // unique identified of the linter rule
     desc?: string, // description of the heuristic
     targetRegEx: RegExp, // regex for identifying the target declaration
     targetMatchIndex: number, // match index to be used in the targetRegEx to extract the target section of code
@@ -68,6 +69,7 @@ export type LinterRules = {
 
 export const linterVarRegexp: RegExp = /\b(VAR)\b/gim;
 export const linterUnrestrictedTypeRegexp: RegExp = /\b(TYPE)(?!\+)\b/gim;
+export const linterAutoRewrite: RegExp = /\b(AUTO_REWRITE)(?![\+-])\b/gim;
 
 /**
  * PVS linter class, identifies anti-patterns, i.e., pieces of code that should be amended
@@ -78,6 +80,7 @@ export class PvsLinter {
      */
     readonly linter: LinterRules[] = [
         {
+            ruleId: "theory-doc",
             targetRegEx: theoryRegexp,
             targetMatchIndex: 1,
             preRegEx: commentRegexp,
@@ -95,6 +98,7 @@ export class PvsLinter {
             }]
         },
         {
+            ruleId: "datatype-doc",
             targetRegEx: utils.datatypeRegexp,
             targetMatchIndex: 1,
             preRegEx: commentRegexp,
@@ -112,12 +116,14 @@ export class PvsLinter {
             }]
         },
         {
+            ruleId: "var",
             targetRegEx: utils.varRegexp,
             targetMatchIndex: 0,
             msg: "Avoid using global variables.\nExplanation: Global variables become reserved as implicitly quantified variables across the entire theory, they can lead to confusing type-check errors or accidental binding issues)",
             severity: DiagnosticSeverity.Information
         },
         {
+            ruleId: "unrestricted-type",
             targetRegEx: linterUnrestrictedTypeRegexp,
             targetMatchIndex: 1,
             msg: "Replace TYPE with TYPE+\nExplanation: Type definitions should be non-empty.",
@@ -127,11 +133,18 @@ export class PvsLinter {
                 title: `Replace TYPE with TYPE+`,
                 kind: CodeActionKind.QuickFix,
                 command: {
-                    title: `Replace TYPE with TYPE+`,
+                    title: `Replace ${(<QuickFixReplace>quickfix).oldText} with ${(<QuickFixReplace>quickfix).newText}`,
                     command: "vscode-pvs.fix-unrestricted-type",
                     arguments: [ quickfix ]
                 }
             }]
+        },        
+        {
+            ruleId: "autorewrite",
+            targetRegEx: linterAutoRewrite,
+            targetMatchIndex: 1,
+            msg: "Avoid using AUTO_REWRITE.\nExplanation: AUTO_REWRITE turns on global automation that impacts invisibly on proof scripts. Prefer using rewrite rules in your proof scripts ((rewrite \"lemma_name\")) to keep proof scripts predictable and maintainable.",
+            severity: DiagnosticSeverity.Information
         }
     ];
     /**
