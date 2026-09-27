@@ -74,7 +74,8 @@ export class PvsPackageManager {
         { fname: "patch-20260101-context--avoids-lock-on-package-when-intern-assert.lisp", description: "Avoids LOCK ON PACKAGE error when reading prf file"},
         { fname: "prettyprint-expanded.lisp", description: "defrequest for prettyprint-expanded" },
         { fname: "save-proof-info.lisp", description: "defrequest for save proof" },
-        { fname: "patch-20260708-pvs-meta-info-additions.lisp", description: "defrequest for pvs-meta-info" }
+        { fname: "patch-20260708-pvs-meta-info-additions.lisp", description: "defrequest for pvs-meta-info" },
+        { fname: "parsing-after-pvsio.lisp", description: "Fix issue on parsing after starting a pvsio session in server mode" }
     ];
 
     /**

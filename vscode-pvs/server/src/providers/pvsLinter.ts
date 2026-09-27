@@ -38,8 +38,9 @@
 
 import { Diagnostic, DiagnosticSeverity, Range, Position, CodeAction, CodeActionKind, TextDocument } from 'vscode-languageserver';
 import * as utils from '../common/languageUtils';
+import * as fsUtils from '../common/fsUtils';
 import { commentRegexp, theoryRegexp } from '../common/languageUtils';
-import { PvsTheory, QuickFixReplace } from '../common/serverInterface';
+import { FileDescriptor, PvsTheory, QuickFixReplace } from '../common/serverInterface';
 
 
 /**
@@ -48,28 +49,42 @@ import { PvsTheory, QuickFixReplace } from '../common/serverInterface';
 export type FixArgTypeLiteral = "theory" | "datatype" | "quickfix" | "autorewrite";
 export type FixArgType = PvsTheory | string | QuickFixReplace;
 /**
- * Type of the function for returning fixes
+ * Function for returning fixes
  */
 export type FixProvider = (arg?: FixArgType) => CodeAction[];
 /**
+ * Function for identifying PVS code needing linting
+ */
+export type LinterTargetDetector = (doc: TextDocument) => Diagnostic[];
+/**
  * Datatypes for saving a linter rule
  */
+export type RuleId = "theory-doc" | "datatype-doc" | "var" | "unrestricted-type" | "autorewrite";
 export type LinterRules = {
-    ruleId: string, // unique identified of the linter rule
+    ruleId: RuleId, // unique identified of the linter rule
     desc?: string, // description of the heuristic
     targetRegEx: RegExp, // regex for identifying the target declaration
     targetMatchIndex: number, // match index to be used in the targetRegEx to extract the target section of code
     preRegEx?: RegExp, // what should be above the target
     postRegEx?: RegExp, // what should be above the target
     msg?: string, // message shown to the user
-    severity: DiagnosticSeverity,
-    fixArgType?: FixArgTypeLiteral, // literal identifying the type of the argument passed to function fixes
-    fixes?: FixProvider
-}
+    severity: DiagnosticSeverity
+};
+/**
+ * Variable shadowing result
+ */
+export interface ShadowingResult {
+    shadowedVariable: string;
+    expressionType: string;
+    fullMatchString: string;
+    range: Range;
+};
 
 export const linterVarRegexp: RegExp = /\b(VAR)\b/gim;
 export const linterUnrestrictedTypeRegexp: RegExp = /\b(TYPE)(?!\+)\b/gim;
 export const linterAutoRewrite: RegExp = /\b(AUTO_REWRITE)(?![\+-])\b/gim;
+
+export const linterSource: string = "PVS Linter";
 
 /**
  * PVS linter class, identifies anti-patterns, i.e., pieces of code that should be amended
@@ -78,24 +93,14 @@ export class PvsLinter {
     /**
      * Linter heuristics
      */
-    readonly linter: LinterRules[] = [
+    readonly linterRegExRules: LinterRules[] = [
         {
             ruleId: "theory-doc",
             targetRegEx: theoryRegexp,
             targetMatchIndex: 1,
             preRegEx: commentRegexp,
             msg: "Theories should be preceeded by proper documentation",
-            severity: DiagnosticSeverity.Information,
-            fixArgType: "theory",
-            fixes: (theory: FixArgType) => [{
-                title: `Add documentation to theory ${(<PvsTheory> theory).theoryName}`,
-                kind: CodeActionKind.QuickFix,
-                command: {
-                    title: `Document theory ${(<PvsTheory> theory).theoryName}`,
-                    command: "vscode-pvs.document-theory",
-                    arguments: [ theory ]
-                }
-            }]
+            severity: DiagnosticSeverity.Information
         },
         {
             ruleId: "datatype-doc",
@@ -103,17 +108,7 @@ export class PvsLinter {
             targetMatchIndex: 1,
             preRegEx: commentRegexp,
             msg: "Data types should be preceeded by proper documentation",
-            severity: DiagnosticSeverity.Information,
-            fixArgType: "datatype",
-            fixes: (datatype: FixArgType) => [{
-                title: `Add documentation to datatype ${<string> datatype}`,
-                kind: CodeActionKind.QuickFix,
-                command: {
-                    title: `Document datatype ${<string> datatype}`,
-                    command: "vscode-pvs.document-datatype",
-                    arguments: [ datatype ]
-                }
-            }]
+            severity: DiagnosticSeverity.Information
         },
         {
             ruleId: "var",
@@ -126,38 +121,105 @@ export class PvsLinter {
             ruleId: "unrestricted-type",
             targetRegEx: linterUnrestrictedTypeRegexp,
             targetMatchIndex: 1,
-            msg: "Replace TYPE with TYPE+\nExplanation: Type definitions should be non-empty.",
-            severity: DiagnosticSeverity.Information,
-            fixArgType: "quickfix",
-            fixes: (quickfix: FixArgType) => [{
-                title: `Replace TYPE with TYPE+`,
-                kind: CodeActionKind.QuickFix,
-                command: {
-                    title: `Replace ${(<QuickFixReplace>quickfix).oldText} with ${(<QuickFixReplace>quickfix).newText}`,
-                    command: "vscode-pvs.fix-unrestricted-type",
-                    arguments: [ quickfix ]
-                }
-            }]
-        },        
+            msg: "Type definitions should be non-empty",
+            severity: DiagnosticSeverity.Information
+        },
         {
             ruleId: "autorewrite",
             targetRegEx: linterAutoRewrite,
             targetMatchIndex: 1,
             msg: "Avoid using AUTO_REWRITE.\nExplanation: AUTO_REWRITE turns on global automation that impacts invisibly on proof scripts. Prefer using rewrite rules in your proof scripts ((rewrite \"lemma_name\")) to keep proof scripts predictable and maintainable.",
             severity: DiagnosticSeverity.Information
-        }
+        },
+        // {
+        //     ruleId: "args-shadowing",
+        //     targetDetector: detectPVSFunctionArgumentShadowing,
+        //     msg: "Avoid variable shadowing.\nExplanation: Variable shadowing reduces readability and can result in specification errors when the inner bound variable is accidentally referenced instead of the intended outer bound variable.",
+        //     severity: DiagnosticSeverity.Information
+        // }
     ];
     /**
-     * Main function, provides linter diagnostics
+     * Linter Fixes
      */
-    provideDiagnostics(document: TextDocument): Diagnostic[] {
+    getFixes (desc: { linterRule: string, document: TextDocument, diag: Diagnostic }): CodeAction[] {
+        let fixes: CodeAction[] = [];
+        const contextFolder: string = fsUtils.getContextFolder(desc.document.uri);
+        const fileName: string = fsUtils.getFileName(desc.document.uri);
+        const fileExtension: string = fsUtils.getFileExtension(desc.document.uri);
+        const fdesc: FileDescriptor = {
+            contextFolder, 
+            fileName, 
+            fileExtension,
+            fileContent: desc.document.getText()
+        };
+        switch (desc?.linterRule) {
+            case "theory-doc": {
+                const theoryName: string = desc.document.getText(desc.diag.range);
+                const theory: PvsTheory = {
+                    ...fdesc,
+                    theoryName,
+                    line: desc.diag.range.start.line
+                };
+                fixes = [{
+                    title: `Add documentation to theory ${theoryName}`,
+                    kind: CodeActionKind.QuickFix,
+                    command: {
+                        title: `Document theory ${theoryName}`,
+                        command: "vscode-pvs.document-theory",
+                        arguments: [ theory ]
+                    }
+                }];
+                break;
+            }
+            case "datatype-doc": {
+                const dataTypeName: string = desc.document.getText(desc.diag.range);
+                fixes = [{
+                    title: `Add documentation to ${dataTypeName}`,
+                    kind: CodeActionKind.QuickFix,
+                    command: {
+                        title: `Document ${dataTypeName}`,
+                        command: "vscode-pvs.document-datatype",
+                        arguments: [ dataTypeName ]
+                    }
+                }];
+                break;
+            }
+            case "unrestricted-type": {
+                const oldText: string = desc.document.getText(desc.diag.range);
+                const newText: string = `${oldText}+`;
+                const quickfix: QuickFixReplace = {
+                    ...fdesc,
+                    range: desc.diag.range,
+                    oldText,
+                    newText
+                };
+                fixes = [{
+                    title: `Replace ${oldText} with ${newText}`,
+                    kind: CodeActionKind.QuickFix,
+                    command: {
+                        title: `Replace ${oldText} with ${newText}`,
+                        command: "vscode-pvs.fix-unrestricted-type",
+                        arguments: [ quickfix ]
+                    }
+                }];
+                break;
+            }
+            default: {}
+        }
+        return fixes;
+    }
+
+    /**
+     * Utility function provides basic diagnostics
+     */
+    provideBasicDiagnostics (document: TextDocument): Diagnostic[] {
         let diag: Diagnostic[] = [];
-        let match: RegExpMatchArray = null;
         const content: string = document.getText().replace(utils.commentRegexp, "");
-        for (let i = 0; i < this.linter.length; i++) {
-            while (match = this.linter[i].targetRegEx.exec(content)) {
+        let match: RegExpMatchArray = null;
+        for (let i = 0; i < this.linterRegExRules.length; i++) {
+            while (match = this.linterRegExRules[i].targetRegEx.exec(content)) {
                 if (match?.length > 1) {
-                    const targetMatchIndex: number = this.linter[i].targetMatchIndex;
+                    const targetMatchIndex: number = this.linterRegExRules[i].targetMatchIndex;
                     const doc: TextDocument = TextDocument.create("doc", "PVS", 0, content);
                     const regexMatchIndex: number = match.index;
                     const matchStart: Position = doc.positionAt(regexMatchIndex);
@@ -168,18 +230,18 @@ export class PvsLinter {
                     };
                     const textAbove: string = document.getText(rangeAbove); //linesAbove.join("\n");
                     // TODO: the following code should be rewritten in a more generic form to accommodate both pre and post regex
-                    const success: boolean = this.linter[i].preRegEx ? this.linter[i].preRegEx.test(textAbove) : false;
+                    const success: boolean = this.linterRegExRules[i].preRegEx ? this.linterRegExRules[i].preRegEx.test(textAbove) : false;
                     if (!success) {
                         const range: Range = {
                             start: matchStart,
                             end: matchEnd
                         };
                         diag.push({
-                            severity: this.linter[i].severity,
+                            severity: this.linterRegExRules[i].severity,
                             range,
-                            message: this.linter[i].msg,
-                            source: `PVS Linter`,
-                            code: i
+                            message: this.linterRegExRules[i].msg,
+                            source: linterSource,
+                            code: this.linterRegExRules[i].ruleId
                         });
                     }
                 }
@@ -188,9 +250,10 @@ export class PvsLinter {
         return diag;
     }
     /**
-     * Utility function, returns linter rules
+     * main API, provides linter diagnostics
      */
-    getRules (): LinterRules[] {
-        return this.linter;
+    provideDiagnostics(document: TextDocument): Diagnostic[] {
+        const basicDiag: Diagnostic[] = this.provideBasicDiagnostics(document);
+        return basicDiag;
     }
 }
