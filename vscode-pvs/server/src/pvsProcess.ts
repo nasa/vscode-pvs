@@ -227,10 +227,11 @@ export class PvsProcess {
 		const pvs: string = path.join(this.pvsPath, "pvs");
 		
 		// Manually loads PVS patches for VSCode-PVS
-		var loadAdditionalPatchesCode: string = PvsPackageManager.generateLoadOwnPatchesCode();
-		var args: string[] = [ "-raw" , "-port", `${this.serverPort}`];
-		if (loadAdditionalPatchesCode.length > 0)
+		const loadAdditionalPatchesCode: string = PvsPackageManager.generateLoadOwnPatchesCode();
+		let args: string[] = [ "-raw" , "-port", `${this.serverPort}`];
+		if (loadAdditionalPatchesCode.length > 0) {
 			args = args.concat(["-E", loadAdditionalPatchesCode]);
+		}
 
 		console.info(`[${fsUtils.generateTimestamp()}] `+`[PvsProcess.activate] shell command  ${pvs} ${args.join(" ")}`);
 		console.info(`[${fsUtils.generateTimestamp()}] `+`[PvsProcess.activate] pvsLibraryPath ${this.pvsLibraryPath}`);

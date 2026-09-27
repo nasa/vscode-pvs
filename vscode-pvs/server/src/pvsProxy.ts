@@ -1176,18 +1176,24 @@ export class PvsProxy {
 													case "type":
 													case "datatype":
 														mathObjects.types++;
-														this.mathObjectsCache.types.push(decl.id);
+														if (!this.mathObjectsCache.types?.includes(decl.id)) {
+															this.mathObjectsCache.types.push(decl.id);
+														}
 														break;
 													case "formula":
 													case "judgement":
 														mathObjects.lemmas++;
-														this.mathObjectsCache.lemmas.push(decl.id);
+														if (!this.mathObjectsCache.lemmas?.includes(decl.id)) {
+															this.mathObjectsCache.lemmas.push(decl.id);
+														}
 														break;
 													case "expr":
 													case "conversion":
 													case "auto-rewrite":
 														mathObjects.definitions++;
-														this.mathObjectsCache.definitions.push(decl.id);
+														if (!this.mathObjectsCache.definitions?.includes(decl.id)) {
+															this.mathObjectsCache.definitions.push(decl.id);
+														}
 														break;
 													default: // do nothing
 												}
