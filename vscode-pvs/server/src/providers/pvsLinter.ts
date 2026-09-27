@@ -66,7 +66,8 @@ export type LinterRules = {
     targetRegEx: RegExp, // regex for identifying the target declaration
     targetMatchIndex: number, // match index to be used in the targetRegEx to extract the target section of code
     preRegEx?: RegExp, // what should be above the target
-    postRegEx?: RegExp, // what should be above the target
+    orPostRegEx?: RegExp, // or what could be below the target
+    andPostRegEx?: RegExp, // and what should be below the target
     msg?: string, // message shown to the user
     severity: DiagnosticSeverity
 };
@@ -80,9 +81,9 @@ export interface ShadowingResult {
     range: Range;
 };
 
-export const linterVarRegexp: RegExp = /\b(VAR)\b/gim;
 export const linterUnrestrictedTypeRegexp: RegExp = /\b(TYPE)(?!\+)\b/gim;
-export const linterAutoRewrite: RegExp = /\b(AUTO_REWRITE)(?![\+-])\b/gim;
+export const linterAutoRewrite: RegExp = /\b(AUTO_REWRITE)(?![\+-])\s+([\w\w]+)\b/gim;
+export const linterCommentRegexp: RegExp = /[\n\r]*%.+/gm; // pvs comment line
 
 export const linterSource: string = "PVS Linter";
 
@@ -98,7 +99,8 @@ export class PvsLinter {
             ruleId: "theory-doc",
             targetRegEx: theoryRegexp,
             targetMatchIndex: 1,
-            preRegEx: commentRegexp,
+            preRegEx: linterCommentRegexp,
+            orPostRegEx: linterCommentRegexp,
             msg: "Theories should be preceeded by proper documentation",
             severity: DiagnosticSeverity.Information
         },
@@ -106,7 +108,7 @@ export class PvsLinter {
             ruleId: "datatype-doc",
             targetRegEx: utils.datatypeRegexp,
             targetMatchIndex: 1,
-            preRegEx: commentRegexp,
+            preRegEx: linterCommentRegexp,
             msg: "Data types should be preceeded by proper documentation",
             severity: DiagnosticSeverity.Information
         },
@@ -127,8 +129,8 @@ export class PvsLinter {
         {
             ruleId: "autorewrite",
             targetRegEx: linterAutoRewrite,
-            targetMatchIndex: 1,
-            msg: "Avoid using AUTO_REWRITE.\nExplanation: AUTO_REWRITE turns on global automation that impacts invisibly on proof scripts. Prefer using rewrite rules in your proof scripts ((rewrite \"lemma_name\")) to keep proof scripts predictable and maintainable.",
+            targetMatchIndex: 0,
+            msg: "Avoid using AUTO_REWRITE.\nExplanation: AUTO_REWRITE turns on global automation that impacts invisibly on proof scripts. Prefer using rewrite rules in your proof scripts, e.g., ((rewrite \"lemma_name\")), to keep proof scripts more predictable and maintainable.",
             severity: DiagnosticSeverity.Information
         },
         // {
@@ -228,9 +230,15 @@ export class PvsLinter {
                         start: { line: 0, character: 0 }, 
                         end: matchStart
                     };
-                    const textAbove: string = document.getText(rangeAbove); //linesAbove.join("\n");
-                    // TODO: the following code should be rewritten in a more generic form to accommodate both pre and post regex
-                    const success: boolean = this.linterRegExRules[i].preRegEx ? this.linterRegExRules[i].preRegEx.test(textAbove) : false;
+                    const textAbove: string = document.getText(rangeAbove);
+                    const maxDocBelow: number = 400;
+                    const rangeBelow: Range = {
+                        start: doc.positionAt(regexMatchIndex + match[0].length), 
+                        end: doc.positionAt(regexMatchIndex + match[0].length + maxDocBelow)
+                    };
+                    const textBelow: string = document.getText(rangeBelow);
+                    const success: boolean = (this.linterRegExRules[i].preRegEx ? this.linterRegExRules[i].preRegEx.test(textAbove) : false)
+                        || (this.linterRegExRules[i].orPostRegEx ? this.linterRegExRules[i].orPostRegEx.test(textBelow) : false);
                     if (!success) {
                         const range: Range = {
                             start: matchStart,
