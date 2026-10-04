@@ -154,14 +154,14 @@ export class PvsCodeLensProvider {
                                 arguments: [ theory ]
                             }
                         });
-                        codeLens.push({
-                            range,
-                            command: {
-                                title: "view-as-markdown",
-                                command: "vscode-pvs.view-as-markdown",
-                                arguments: [ pvsFile ]
-                            }
-                        });
+                        // codeLens.push({
+                        //     range,
+                        //     command: {
+                        //         title: "view-as-markdown",
+                        //         command: "vscode-pvs.view-as-markdown",
+                        //         arguments: [ pvsFile ]
+                        //     }
+                        // });
                     }
                 }
             }

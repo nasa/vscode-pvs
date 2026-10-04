@@ -5,7 +5,7 @@
     "theory": "helloworld",
     "formula": "always_positive",
     "status": "proved",
-    "prover": "PVS 7.1.0 (Allegro CL Enterprise Edition)",
+    "prover": "PVS 8.1 (SBCL 2.6.3)",
     "shasum": "f25d4bf15f49025b59a5b80f53b05a2b951a58be7918e8045a48745005eb42ec"
    },
    "proofTree": {
@@ -15,13 +15,19 @@
     "rules": [
      {
       "branch": "",
-      "name": "(skosimp*)",
+      "name": "(COMMENT \"Running (case \\\"0=1\\\") is not useful\")",
       "type": "proof-command",
       "rules": []
      },
      {
       "branch": "",
-      "name": "(grind)",
+      "name": "(SKOSIMP*)",
+      "type": "proof-command",
+      "rules": []
+     },
+     {
+      "branch": "",
+      "name": "(GRIND)",
       "type": "proof-command",
       "rules": []
      }
@@ -36,7 +42,7 @@
     "theory": "helloworld",
     "formula": "foo",
     "status": "proved",
-    "prover": "PVS 7.1.0 (Allegro CL Enterprise Edition)",
+    "prover": "PVS 8.1 (SBCL 2.6.3)",
     "shasum": "f25d4bf15f49025b59a5b80f53b05a2b951a58be7918e8045a48745005eb42ec"
    },
    "proofTree": {
@@ -46,7 +52,7 @@
     "rules": [
      {
       "branch": "",
-      "name": "(propax)",
+      "name": "(PROPAX)",
       "type": "proof-command",
       "rules": []
      }
@@ -117,7 +123,7 @@
     "theory": "helloworld",
     "formula": "sqrt_newton_TCC1",
     "status": "proved",
-    "prover": "PVS 7.1.0 (Allegro CL Enterprise Edition)",
+    "prover": "PVS 8.1 (SBCL 2.6.3)",
     "shasum": "f25d4bf15f49025b59a5b80f53b05a2b951a58be7918e8045a48745005eb42ec"
    },
    "proofTree": {
@@ -127,13 +133,13 @@
     "rules": [
      {
       "branch": "",
-      "name": "(skosimp*)",
+      "name": "(SKOSIMP*)",
       "type": "proof-command",
       "rules": []
      },
      {
       "branch": "",
-      "name": "(subtype-tcc)",
+      "name": "(SUBTYPE-TCC)",
       "type": "proof-command",
       "rules": []
      }
@@ -148,7 +154,7 @@
     "theory": "helloworld",
     "formula": "sqrt_newton_TCC2",
     "status": "proved",
-    "prover": "PVS 7.1.0 (Allegro CL Enterprise Edition)",
+    "prover": "PVS 8.1 (SBCL 2.6.3)",
     "shasum": "f25d4bf15f49025b59a5b80f53b05a2b951a58be7918e8045a48745005eb42ec"
    },
    "proofTree": {
@@ -158,13 +164,13 @@
     "rules": [
      {
       "branch": "",
-      "name": "(skosimp*)",
+      "name": "(SKOSIMP*)",
       "type": "proof-command",
       "rules": []
      },
      {
       "branch": "",
-      "name": "(termination-tcc)",
+      "name": "(TERMINATION-TCC)",
       "type": "proof-command",
       "rules": []
      }
@@ -401,7 +407,7 @@
     "theory": "helloworld",
     "formula": "always_negative",
     "status": "proved",
-    "prover": "PVS 7.1.0 (Allegro CL Enterprise Edition)",
+    "prover": "PVS 8.1 (SBCL 2.6.3)",
     "shasum": "f25d4bf15f49025b59a5b80f53b05a2b951a58be7918e8045a48745005eb42ec"
    },
    "origin": ".prf",
@@ -412,7 +418,7 @@
     "rules": [
      {
       "branch": "",
-      "name": "(grind)",
+      "name": "(GRIND)",
       "type": "proof-command",
       "rules": []
      }
@@ -591,7 +597,7 @@
     "theory": "helloworld",
     "formula": "plot_newton_TCC1",
     "status": "proved",
-    "prover": "PVS 7.1.0 (Allegro CL Enterprise Edition)",
+    "prover": "PVS 8.1 (SBCL 2.6.3)",
     "shasum": "f25d4bf15f49025b59a5b80f53b05a2b951a58be7918e8045a48745005eb42ec"
    },
    "origin": ".prf",
@@ -602,7 +608,7 @@
     "rules": [
      {
       "branch": "",
-      "name": "(subtype-tcc)",
+      "name": "(SUBTYPE-TCC)",
       "type": "proof-command",
       "rules": []
      }
@@ -616,7 +622,7 @@
     "theory": "helloworld",
     "formula": "plot_newton_TCC2",
     "status": "proved",
-    "prover": "PVS 7.1.0 (Allegro CL Enterprise Edition)",
+    "prover": "PVS 8.1 (SBCL 2.6.3)",
     "shasum": "f25d4bf15f49025b59a5b80f53b05a2b951a58be7918e8045a48745005eb42ec"
    },
    "origin": ".prf",
@@ -627,7 +633,7 @@
     "rules": [
      {
       "branch": "",
-      "name": "(termination-tcc)",
+      "name": "(TERMINATION-TCC)",
       "type": "proof-command",
       "rules": []
      }

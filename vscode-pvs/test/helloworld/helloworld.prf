@@ -1,58 +1,81 @@
-(helloworld
- (always_positive 0
-  (always_positive-1 nil 3809866971
-   ("" (skeep) (("" (grind) nil nil)) nil)
-   ((real_gt_is_strict_total_order name-judgement
-     "(strict_total_order?[real])" real_props nil)
-    (real_ge_is_total_order name-judgement "(total_order?[real])"
-     real_props nil)
-    (abs const-decl "real" helloworld nil))
-   shostak))
- (foo 0 (foo-1 nil 3809944245 ("" (propax) nil nil) nil shostak))
- (sqrt_newton_TCC1 0
-  (sqrt_newton_TCC1-1 nil 3810216203
-   ("" (skosimp*) (("" (subtype-tcc) nil nil)) nil)
-   ((int_minus_int_is_int application-judgement "int" integers nil)
-    (real_ge_is_total_order name-judgement "(total_order?[real])"
-     real_props nil))
-   nil
-   (sqrt_newton subtype "(number_fields.-)(helloworld.n, 1)" "nat")))
- (sqrt_newton_TCC2 0
-  (sqrt_newton_TCC2-1 nil 3810216203
-   ("" (skosimp*) (("" (termination-tcc) nil nil)) nil)
-   ((nnint_plus_posint_is_posint application-judgement "posint"
-     integers nil)
-    (int_minus_int_is_int application-judgement "int" integers nil)
-    (int_plus_int_is_int application-judgement "int" integers nil)
-    (real_lt_is_strict_total_order name-judgement
-     "(strict_total_order?[real])" real_props nil))
-   nil
-   (sqrt_newton termination
-    "helloworld.sqrt_newton(helloworld.a, (number_fields.-)(helloworld.n, 1))"
-    "nil")))
- (newton_TCC1 0
-  (newton_TCC1-1 nil 3810216203
-   ("" (grind) (("" (postpone) nil nil)) nil) nil nil
-   (newton subtype
-    "stdio.query_real(\"Enter a non-negative real number:\")"
-    "nnreal")))
- (newton_TCC2 0
-  (newton_TCC2-1 nil 3810216203
-   ("" (subtype-tcc) (("" (postpone) nil nil)) nil) nil nil
-   (newton subtype "helloworld.n" "nat")))
- (sqrt2 0
-  (sqrt2-1 nil 3810221097 ("" (eval-formula) nil nil)
-   ((boolean nonempty-type-decl nil booleans nil)
-    (bool nonempty-type-eq-decl nil booleans nil)
-    (bijective? const-decl "bool" functions nil)
-    (id const-decl "(bijective?[T, T])" identity nil)
-    (TRUE const-decl "bool" booleans nil))
-   shostak))
- (sqrt_lb2_TCC1 0
-  (sqrt_lb2_TCC1-1 nil 3810221097 ("" (subtype-tcc) nil nil) nil nil
-   (sqrt_lb2 subtype "helloworld.sqrt_lb(2)" "nznum")))
- (sqrt_lb2 0
-  (sqrt_lb2-1 nil 3810221431
-   ("" (eval-expr "sqrt_lb(2)") (("" (assert) nil nil)) nil) nil
-   shostak)))
+(|helloworld|
+ (|always_positive_TCC1| 0
+  (|always_positive_TCC1-1| NIL 3998341819 ("" (SUBTYPE-TCC) NIL NIL) NIL NIL
+   (|always_positive| SUBTYPE "x" "nnreal" (13 28 13 29))))
+ (|always_positive| 0
+  (|always_positive-1| |nil| 3809866971 ("" (SKEEP) (("" (GRIND) NIL NIL)) NIL)
+   ((|real_gt_is_strict_total_order| NAME-JUDGEMENT
+     "(strict_total_order?[real])" |real_props| NIL)
+    (|real_ge_is_total_order| NAME-JUDGEMENT "(total_order?[real])"
+     |real_props| NIL)
+    (|abs| CONST-DECL "real" |helloworld| NIL))
+   SHOSTAK))
+ (|foo| 0 (|foo-4| "" 3998511575 ("" (PROPAX) NIL NIL) NIL |shostak|)
+  (|foo-3| "" 3998342357 ("" (PROPAX) NIL NIL) NIL SHOSTAK)
+  (|foo-2| "" 3998342140 ("" (PROPAX) NIL NIL) NIL SHOSTAK)
+  (|foo-0| "" 3998341819 ("" (PROPAX) NIL NIL) NIL SHOSTAK)
+  (|foo-1| |nil| 3809944245 ("" (PROPAX) NIL NIL) NIL SHOSTAK))
+ (|sqrt_newton_TCC1| 0
+  (|sqrt_newton_TCC1-1| NIL 3810216203
+   ("" (SKOSIMP*) (("" (SUBTYPE-TCC) NIL NIL)) NIL)
+   ((|int_minus_int_is_int| APPLICATION-JUDGEMENT "int" |integers| NIL)
+    (|real_ge_is_total_order| NAME-JUDGEMENT "(total_order?[real])"
+     |real_props| NIL))
+   NIL (|sqrt_newton| SUBTYPE "n - 1" "nat" (25 34 25 39))))
+ (|sqrt_newton_TCC2| 0
+  (|sqrt_newton_TCC2-1| NIL 3810216203
+   ("" (SKOSIMP*) (("" (TERMINATION-TCC) NIL NIL)) NIL)
+   ((|nnint_plus_posint_is_posint| APPLICATION-JUDGEMENT "posint" |integers|
+     NIL)
+    (|int_minus_int_is_int| APPLICATION-JUDGEMENT "int" |integers| NIL)
+    (|int_plus_int_is_int| APPLICATION-JUDGEMENT "int" |integers| NIL)
+    (|real_lt_is_strict_total_order| NAME-JUDGEMENT
+     "(strict_total_order?[real])" |real_props| NIL))
+   NIL
+   (|sqrt_newton| TERMINATION "sqrt_newton(a, n - 1)" #A((3) BASE-CHAR . "NIL")
+    (25 19 25 40))))
+ (|newton_TCC1| 0
+  (|newton_TCC1-1| NIL 3810216203 ("" (GRIND) (("" (POSTPONE) NIL NIL)) NIL)
+   NIL NIL
+   (|newton| SUBTYPE "query_real(\"Enter a non-negative real number:\")"
+    "nnreal" (32 22 32 69))))
+ (|newton_TCC2| 0
+  (|newton_TCC2-1| NIL 3810216203
+   ("" (SUBTYPE-TCC) (("" (POSTPONE) NIL NIL)) NIL) NIL NIL
+   (|newton| SUBTYPE "n" "nat" (34 40 34 41))))
+ (|sqrt2| 0
+  (|sqrt2-1| |nil| 3810221097 ("" (EVAL-FORMULA) NIL NIL)
+   ((|boolean| NONEMPTY-TYPE-DECL NIL |booleans| NIL)
+    (|bool| NONEMPTY-TYPE-EQ-DECL NIL |booleans| NIL)
+    (|bijective?| CONST-DECL "bool" |functions| NIL)
+    (|id| CONST-DECL "(bijective?[T, T])" |identity| NIL)
+    (TRUE CONST-DECL "bool" |booleans| NIL))
+   SHOSTAK))
+ (|sqrt_lb2_TCC1| 0
+  (|sqrt_lb2_TCC1-1| NIL 3810221097 ("" (SUBTYPE-TCC) NIL NIL) NIL NIL
+   (|sqrt_lb2| SUBTYPE "sqrt_lb(2)" "nznum" (47 17 47 27))))
+ (|sqrt_lb2| 0
+  (|sqrt_lb2-1| |nil| 3810221431
+   ("" (EVAL-EXPR "sqrt_lb(2)") (("" (ASSERT) NIL NIL)) NIL) NIL SHOSTAK)))
+(|helloworld1|
+ (|always_positive_TCC1| 0
+  (|always_positive_TCC1-1| NIL 3998341819 ("" (SUBTYPE-TCC) NIL NIL) NIL NIL
+   (|always_positive| SUBTYPE "x" "nnreal" (62 28 62 29))))
+ (|sqrt_newton_TCC1| 0
+  (|sqrt_newton_TCC1-1| NIL 3998341819 ("" (SUBTYPE-TCC) NIL NIL) NIL NIL
+   (|sqrt_newton| SUBTYPE "n - 1" "nat" (74 34 74 39))))
+ (|sqrt_newton_TCC2| 0
+  (|sqrt_newton_TCC2-1| NIL 3998341819 ("" (TERMINATION-TCC) NIL NIL) NIL NIL
+   (|sqrt_newton| TERMINATION "sqrt_newton(a, n - 1)" #A((3) BASE-CHAR . "NIL")
+    (74 19 74 40))))
+ (|newton_TCC1| 0
+  (|newton_TCC1-1| NIL 3998341819 ("" (SUBTYPE-TCC) NIL NIL) NIL NIL
+   (|newton| SUBTYPE "query_real(\"Enter a non-negative real number:\")"
+    "nnreal" (81 22 81 69))))
+ (|newton_TCC2| 0
+  (|newton_TCC2-1| NIL 3998341819 ("" (SUBTYPE-TCC) NIL NIL) NIL NIL
+   (|newton| SUBTYPE "n" "nat" (83 40 83 41))))
+ (|sqrt_lb2_TCC1| 0
+  (|sqrt_lb2_TCC1-1| NIL 3998341819 ("" (SUBTYPE-TCC) NIL NIL) NIL NIL
+   (|sqrt_lb2| SUBTYPE "sqrt_lb(2)" "nznum" (96 17 96 27)))))
 

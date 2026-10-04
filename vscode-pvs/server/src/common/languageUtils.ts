@@ -96,6 +96,8 @@ export function isTccFormula (desc: PvsFormula): boolean {
 export const simpleImportingRegexp: RegExp = /\bIMPORTING\s+((?:(?:[A-Za-z][\w\?₀₁₂₃₄₅₆₇₈₉]*)+)(?:\s*,\s*(?:[A-Za-z][\w\?₀₁₂₃₄₅₆₇₈₉]*)+)*)/gi;
 // group 0 is the term name
 export const validTermRegExp: RegExp = /[A-Za-z][\w\?₀₁₂₃₄₅₆₇₈₉]*/g;
+// regex for function declarations, PVS format example: foo(x, y: real, z: nat): return_type = ...
+export const functionRegExp: RegExp = /(^[a-zA-Z_]\w*)\s*\(([^)]+)\)\s*:/gim;
 /**
  *  group 1 is a list of type names
  *  this is a fast regex capturing types declared on a "clean line" in the following form

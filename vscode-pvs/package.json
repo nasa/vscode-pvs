@@ -132,6 +132,11 @@
 						"default": true,
 						"description": "Support for renaming of theories & formulas (default: true)"
 					},
+					"pvs.experimental.linter": {
+						"type": "boolean",
+						"default": false,
+						"description": "Enables PVS linter (default: false)"
+					},
 					"pvs.settings.authorKey": {
 						"type": "string",
 						"default": "",

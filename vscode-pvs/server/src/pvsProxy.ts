@@ -53,7 +53,7 @@
 // 'term-at',             'typecheck'
 
 //import * as xmlrpc from 'xmlrpc';
-import * as WebSocket from 'ws';
+import { WebSocket } from 'ws';
 import { PvsProcess, ProcessCode } from "./pvsProcess";
 import { PvsResponse, ParseResult, ShowTCCsResult, PvsError, TypecheckRequest, TypecheckResult } from "./common/pvs-gui.d";
 import * as fsUtils from './common/fsUtils';
@@ -99,6 +99,8 @@ export function getProofId (res: PvsResponse): string {
 	return res?.result?.length > 0 ? res.result[0].id : null;
 }
 
+export declare type ProgressReporter = (msg: string) => void;
+export declare type PendingRequester = (res: PvsResponse) => void;
 
 export class PvsProxy {
 	// protected parserCache: { [ filename: string ]: { hash: string, diags: ParserDiagnostics, isTypecheckError?: boolean } } = {};
@@ -130,8 +132,8 @@ export class PvsProxy {
 	protected webSocketAddress: string = "localhost";
 	protected webSocketPort: number;
 
-	protected pendingRequests: object = []
-	protected activeProgressReporters: object = [];
+	protected pendingRequests: { [id: string]: PendingRequester } = {};
+	protected activeProgressReporters: { [id: string]: ProgressReporter } = {};
 
 	protected pvsPath: string;
 	protected pvsLibPath: string; // these are internal libraries
@@ -334,7 +336,7 @@ export class PvsProxy {
 				// message handler of activate.
 				const me = this;
 				this.activeProgressReporters[id] = progressReporter;
-				this.pendingRequests[id] = function (obj: PvsResponse) {
+				this.pendingRequests[id] = (obj: PvsResponse) => {
 					// console.log(`[${fsUtils.generateTimestamp()}] `+"pvsRequest response: ", obj);
 					if ("result" in obj) {
 						resolve(obj);
@@ -559,7 +561,7 @@ export class PvsProxy {
 		this.webSocket.on('message', async (msg: string) => {
 			const obj = JSON.parse(msg);
 			// Should check for valid JSON-RPC,
-			if((this.pendingRequests as object[]).length > 0) {
+			if(Object.keys(this.pendingRequests).length > 0) {
 				console.log(`[${fsUtils.generateTimestamp()}] `+'[pvsProxy.startWebSocket] webSocket.on(\'message\') - pending requests: ', JSON.stringify(this.pendingRequests)); // debug
 			}
 			console.log(`[${fsUtils.generateTimestamp()}] `+'[pvsProxy.startWebSocket] webSocket.on(\'message\') - message = ', obj); // debug
@@ -888,7 +890,11 @@ export class PvsProxy {
 							await this.waitForOpenConnection(this.interruptConn);
 						} catch (jsonError) {
 							// Start up PVS 
-							console.log("[pvsProxy.activate] Error creating interruptConn", jsonError.message);
+							if (jsonError instanceof Error) {
+								console.log("[pvsProxy.activate] Error creating interruptConn", jsonError.message);
+							} else {
+								console.log("[pvsProxy.activate] Error creating interruptConn", jsonError);
+							}
 						}
 					} while (!this.abortingActivation && (currentConnectionAttempt < this.SOCKET_CLIENT_ATTEMPTS) && !this.isOperational(this.interruptConn));
 				}
@@ -913,7 +919,11 @@ export class PvsProxy {
 								console.log("[pvsProxy.activate] Waiting for webSocket to be operational");
 								await this.waitForOpenConnection(this.webSocket);
 							} catch (jsonError) {
-								console.log("[pvsProxy.activate] Error", jsonError.message);
+								if (jsonError instanceof Error) {
+									console.log("[pvsProxy.activate] Error", jsonError.message);
+								} else {
+									console.log("[pvsProxy.activate] Error", jsonError);
+								}
 							}
 						} while (!this.abortingActivation && (currentConnectionAttempt < this.SOCKET_CLIENT_ATTEMPTS) && !this.isOperational(this.webSocket));
 					}
@@ -971,7 +981,11 @@ export class PvsProxy {
 						await this.waitForOpenConnection(this.webSocket);
 					} catch (jsonError) {
 						// Start up PVS 
-						console.log(`[${fsUtils.generateTimestamp()}] `+"[pvsProxy.activate] Error", jsonError.message);
+						if (jsonError instanceof Error) {
+							console.log(`[${fsUtils.generateTimestamp()}] `+"[pvsProxy.activate] Error", jsonError.message);
+						} else {
+							console.log(`[${fsUtils.generateTimestamp()}] `+"[pvsProxy.activate] Error", jsonError);
+						}
 					}
 				} while (!this.abortingActivation && (currentConnectionAttempt < this.SOCKET_CLIENT_ATTEMPTS || this.externalServer) && !this.isOperational(this.webSocket));
 			}
@@ -985,7 +999,11 @@ export class PvsProxy {
 						await this.waitForOpenConnection(this.interruptConn);
 					} catch (jsonError) {
 						// Start up PVS 
-						console.log(`[${fsUtils.generateTimestamp()}] `+"[pvsProxy.activate] Error creating interruptConn", jsonError.message);
+						if (jsonError instanceof Error) {
+							console.log(`[${fsUtils.generateTimestamp()}] `+"[pvsProxy.activate] Error creating interruptConn", jsonError.message);
+						} else {
+							console.log(`[${fsUtils.generateTimestamp()}] `+"[pvsProxy.activate] Error creating interruptConn", jsonError);
+						}
 					}
 				} while (!this.abortingActivation &&  (currentConnectionAttempt < this.SOCKET_CLIENT_ATTEMPTS || this.externalServer) && !this.isOperational(this.interruptConn));
 			}
@@ -1158,18 +1176,24 @@ export class PvsProxy {
 													case "type":
 													case "datatype":
 														mathObjects.types++;
-														this.mathObjectsCache.types.push(decl.id);
+														if (!this.mathObjectsCache.types?.includes(decl.id)) {
+															this.mathObjectsCache.types.push(decl.id);
+														}
 														break;
 													case "formula":
 													case "judgement":
 														mathObjects.lemmas++;
-														this.mathObjectsCache.lemmas.push(decl.id);
+														if (!this.mathObjectsCache.lemmas?.includes(decl.id)) {
+															this.mathObjectsCache.lemmas.push(decl.id);
+														}
 														break;
 													case "expr":
 													case "conversion":
 													case "auto-rewrite":
 														mathObjects.definitions++;
-														this.mathObjectsCache.definitions.push(decl.id);
+														if (!this.mathObjectsCache.definitions?.includes(decl.id)) {
+															this.mathObjectsCache.definitions.push(decl.id);
+														}
 														break;
 													default: // do nothing
 												}
@@ -2466,7 +2490,7 @@ export class PvsProxy {
 			"pvs-version": pvsVersion,
 			"lisp-version": lispVersion,
 			"nasalib-version": nasaLibVersion,
-			version: pvsVersionResponse.result,
+			version: pvsVersionResponse?.result,
 			"reported-library-paths": pvsLibPaths,
 			"build-date": pvsMetaInfo ? pvsMetaInfo["build-date"] : null
 		}
@@ -2571,7 +2595,9 @@ export class PvsProxy {
 		//const ws = new WebSocket(`ws://${this.webSocketAddress}:${this.webSocketPort}`);
 		return new Promise((resolve, reject) => {
 			const id = 'test1'
-			const req = { method: 'list-methods', params: [], jsonrpc: "2.0", id: id };
+			const req: { method: string, params: string[], jsonrpc: "2.0", id: string } = {
+				method: 'list-methods', params: [], jsonrpc: "2.0", id
+			};
 			const jsonReq = JSON.stringify(req, null, " ");
 			this.webSocket.send(jsonReq);
 			this.webSocket.once('message', (msg: string) => {
@@ -2772,7 +2798,9 @@ export class PvsProxy {
 		return new Promise((resolve, reject) => {
 			if (this.webSocket) {
 				const id = 'test1'
-				const req = { method: 'list-methods', params: [], jsonrpc: "2.0", id: id };
+				const req: { method: string, params: string[], jsonrpc: "2.0", id: string } = { 
+					method: 'list-methods', params: [], jsonrpc: "2.0", id 
+				};
 				const jsonReq = JSON.stringify(req, null, " ");
 
 				this.webSocket.send(jsonReq)

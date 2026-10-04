@@ -115,9 +115,12 @@ const cmds: string[] = [
 	"show-proof-summary",
 	"show-prooflite",
 
-	"view-as-markdown",
+	"markdown",
+	"view-as-markdown", // equivalent to "markdown"
 	"document-theory",
-	"pvs-doc", // equivalent to document-theory
+	"pvs-doc", // equivalent to "document-theory"
+
+	"pvs2c",
 
 	"discharge-matching-tccs"
 ];
@@ -179,6 +182,7 @@ export class VSCodePvsEmacsBindingsProvider {
 					commands.executeCommand('vscode-pvs.view-pvs-library-path');
 					break;
 				}
+				case "markdown":
 				case "view-as-markdown": {
 					commands.executeCommand('vscode-pvs.view-as-markdown', desc);
 					break;
@@ -186,6 +190,10 @@ export class VSCodePvsEmacsBindingsProvider {
 				case "document-theory":
 				case "pvs-doc": {
 						commands.executeCommand('vscode-pvs.pvs-doc', desc);
+					break;
+				}
+				case "pvs2c": {
+					commands.executeCommand('vscode-pvs.pvs2c');
 					break;
 				}
 				case "reset-pvs-library-path": {
@@ -294,6 +302,7 @@ export class VSCodePvsEmacsBindingsProvider {
 				}
 				case "about": {
 					vscodeUtils.showVersionInfo();
+					vscodeUtils.showReleaseNotes();
 					break;
 				}
 				case "step-proof": {

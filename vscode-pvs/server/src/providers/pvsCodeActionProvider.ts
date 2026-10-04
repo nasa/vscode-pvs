@@ -43,7 +43,7 @@ import * as fsUtils from '../common/fsUtils';
 import { commentRegexp, errorCannotFindTheoryRegExp, expectingTypeRegExp, tccSourceMessage, theoremParamsRegexp, theoremRegexp, theoryRegexp } from "../common/languageUtils";
 import { contextDescriptor2LookUpTable } from "../common/fsUtils";
 import { PVS_BUILTIN_TYPES } from "../common/languageKeywords";
-import { FixArgTypeLiteral, PvsLinter } from "./pvsLinter";
+import { FixArgTypeLiteral, linterSource, PvsLinter } from "./pvsLinter";
 
 // list of all nasalib theories
 const nasalib_theories: string[] = nasalib_lookup_table?.theories ? Object.keys(nasalib_lookup_table.theories) : [];
@@ -511,40 +511,10 @@ export class PvsCodeActionProvider extends fsUtils.PostTask {
                 };
                 for (let i = 0; i < context.diagnostics.length; i++) {
                     const diag: Diagnostic = context.diagnostics[i];
-                    if (diag.source?.startsWith("PVS Linter")) {
-                        if (+diag.code >= 0 && isFinite(diag.range?.start?.line)) {
-                            const argType: FixArgTypeLiteral = this.linter.getRules()[+diag.code].fixArgType;
-                            switch (argType) {
-                                case "theory": {
-                                    // const content: string = document.getText().replace(commentRegexp, "");
-                                    // let theoryName: string = fsUtils.findTheoryName(content, diag.range.start.line);
-                                    const theoryName: string = document.getText(range);
-                                    const theory: PvsTheory = {
-                                        ...fdesc,
-                                        theoryName,
-                                        line: diag.range.start.line
-                                    };
-                                    actions = actions.concat(this.linter.getRules()[+diag.code].fixes(theory));
-                                    break;
-                                }
-                                case "datatype": {
-                                    const dataTypeName: string = document.getText(range);
-                                    actions = actions.concat(this.linter.getRules()[+diag.code].fixes(dataTypeName));
-                                    break;
-                                }
-                                case "quickfix": {
-                                    const quickfix: QuickFixReplace = {
-                                        ...fdesc,
-                                        range,
-                                        newText: "TYPE+"
-                                    };
-                                    actions = actions.concat(this.linter.getRules()[+diag.code].fixes(quickfix));
-                                    break;
-                                }
-                                default: {
-                                    console.warn("[pvs-code-action-provider] Warning: unexpected arg type for fix function", argType);
-                                }
-                            }
+                    if (diag.source?.startsWith(linterSource)) {
+                        if (diag.code && isFinite(diag.range?.start?.line)) {
+                            const linterRule: string = diag.code.toString();
+                            actions = actions.concat(this.linter.getFixes({ linterRule, document, diag }));
                         }
                     } else {
                         // fixes for importing errors

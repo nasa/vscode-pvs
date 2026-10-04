@@ -5,7 +5,7 @@
  * and run json-schema-to-typescript to regenerate this file.
  */
 
-import { PvsProofState } from "./serverInterface";
+import { ProofStatus, PvsProofState } from "./serverInterface";
 
 /**
  * JSON schema for PVS GUIs
@@ -71,6 +71,7 @@ export type FindDeclarationResult = {
 export type LispResult = StringResult;
 export type StringResult = string;
 export type ShowTCCsResult = {
+  "status": ProofStatus,
   "subsumed-tccs"?: string; // when subsumed-tccs is non-null, the other attributes should be ignored
   id?: string; // TCC identifier
   comment?: string[];

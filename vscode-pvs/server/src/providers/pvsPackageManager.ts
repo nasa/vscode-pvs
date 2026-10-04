@@ -74,7 +74,8 @@ export class PvsPackageManager {
         { fname: "patch-20260101-context--avoids-lock-on-package-when-intern-assert.lisp", description: "Avoids LOCK ON PACKAGE error when reading prf file"},
         { fname: "prettyprint-expanded.lisp", description: "defrequest for prettyprint-expanded" },
         { fname: "save-proof-info.lisp", description: "defrequest for save proof" },
-        { fname: "patch-20260708-pvs-meta-info-additions.lisp", description: "defrequest for pvs-meta-info" }
+        { fname: "patch-20260708-pvs-meta-info-additions.lisp", description: "defrequest for pvs-meta-info" },
+        { fname: "parsing-after-pvsio.lisp", description: "Fix issue on parsing after starting a pvsio session in server mode" }
     ];
 
     /**
@@ -357,14 +358,8 @@ export class PvsPackageManager {
      */
     static generateLoadOwnPatchesCode(): string {
         let result: string = "";
-        for (let i = 0; i < PvsPackageManager.approvedPatches.length; i++) {
-            const patchFileName: string = PvsPackageManager.approvedPatches[i].fname;
-            const src: string = path.join(__dirname, "..", "..", "..", "pvs-patches", patchFileName);
-            if (!fsUtils.fileExists(src)) {
-                console.warn(`[pvsPackageManager] Warning: expected patch not found ${src}`);
-            } else {
-                result += `(format t "~&~%Loading VSCode-PVS patch ${src}") (load "${src}") (format t "~&~%VSCode-PVS patch ${src} LOADED~%~%")`;
-            }
+        if(PvsPackageManager.approvedPatches.length>0){
+            result = `(dolist (file (list "${PvsPackageManager.approvedPatches.map((patchInfo) => path.join(__dirname, "..", "..", "..", "pvs-patches", patchInfo.fname)).join("\" \"")}")) (handler-case (progn (format t "~&~%Loading VSCode-PVS patch ~a~%" file) (load file) (format t "~&~%VSCode-PVS patch ~a LOADED~%~%" file)) (error (c) (format *error-output* "Skipping VSCode-PVS patch ~A due to error: ~A~%" file c))))`;
         }
         return result;
     }

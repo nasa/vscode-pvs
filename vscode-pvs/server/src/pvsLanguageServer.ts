@@ -772,6 +772,8 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 				}
 			}
 			// always send diagnostics -- this is needed to clear up diags for the pvs file if no tccs were generated
+			const linterDiags: Diagnostic[] = await this.runLinter(pvsFile);
+			diagnostics = diagnostics.concat(linterDiags);
 			this?.connection?.sendDiagnostics({ uri: `file://${pvsFile}`, diagnostics });
 		}, TCC_TIMEOUT);
 	}
@@ -796,7 +798,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 						// };
 						if (!opt?.quiet) {
 							// async call
-							this.sendDiags("Typecheck");
+							await this.sendDiags("Typecheck");
 						}
 						this.sendTccsDiags (file);
 					} else {
@@ -807,7 +809,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 							// 	pvsResponse: response,
 							// 	isTypecheckError: true
 							// };
-							this.sendDiags("Typecheck");
+							await this.sendDiags("Typecheck");
 						}
 					}
 				}
@@ -1818,10 +1820,6 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 
 		// onDidOpen fires when a document is opened in the editor
 		this.documents.onDidOpen(async (open: TextDocumentChangeEvent) => {
-			// use linter to send additional diagnostics 
-			// if (this.linter) {
-			// 	await this.runLinter(open?.document?.uri);
-			// }
 		});
 
 		// onDidSave fires when a document is saved on the editor
@@ -1838,10 +1836,6 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 				// trigger parsing if this is a .pvs file
 				// the parser will automatically send new diags to the client
 				await this.parseFileRequest({ fileName, fileExtension, contextFolder });
-				// use linter to send additional diagnostics 
-				// if (this.linter) {
-				// 	await this.runLinter(uri);
-				// }
 			}
 		});
 		// Listen to document events triggered by the editor
@@ -1850,15 +1844,17 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 	/**
 	 * Utility function, runs the linter on a given file
 	 */
-	async runLinter (uri: string): Promise<void> {
-		if (uri && uri.endsWith(".pvs") && this.connection) {
-			const document: TextDocument = this.documents?.get(uri);
-			const txt: string = document?.getText() || await this.readFile(uri);
-			const diagnostics: Diagnostic[] = this.linter.provideDiagnostics(TextDocument.create(uri, "PVS", 0, txt));
-			if (diagnostics?.length) {
-				this.connection.sendDiagnostics({ uri, diagnostics });
+	async runLinter (uri: string): Promise<Diagnostic[]> {
+		if (this.linter && uri && uri.endsWith(".pvs") && this.connection) {
+			const isEnabled: boolean = !!(await this.connection?.workspace.getConfiguration("pvs.experimental.linter"));
+			if (isEnabled) {
+				const document: TextDocument = this.documents?.get(uri);
+				const txt: string = document?.getText() || await this.readFile(uri);
+				const diagnostics: Diagnostic[] = this.linter.provideDiagnostics(TextDocument.create(uri, "PVS", 0, txt));
+				return diagnostics;
 			}
 		}
+		return [];
 	}
 	
 	/**
@@ -1871,7 +1867,7 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 		this.codeLensProvider = new PvsCodeLensProvider(this);
 		this.renameProvider = new PvsRenameProvider(this.connection);
 		this.hoverProvider = new PvsHoverProvider(this.definitionProvider);
-		this.linter = new PvsLinter(); // not used for the moment
+		this.linter = new PvsLinter();
 		this.proofExplorer = new PvsProofExplorer(this.connection, this.pvsProxy, this);
 		this.pvsSearchEngine = new PvsSearchEngine(this.connection, this);
 		this.pvsCodeActionProvider = new PvsCodeActionProvider(this.connection, { linter: this.linter });
@@ -1906,82 +1902,85 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 				let fname: string = fnames[i];
 
 				if(fsUtils.fileExists(fname)) {
-				const response: PvsResponse = (this.diags && this.diags[fname]) ? this.diags[fname].pvsResponse : null;
-				if (response && response["error"]) {
-					const info: PvsError = <PvsError> response;
+					const response: PvsResponse = (this.diags && this.diags[fname]) ? this.diags[fname].pvsResponse : null;
+					if (response && response["error"]) {
+						const info: PvsError = <PvsError> response;
 
-					// old pvs parser (legacy code)
-					if (info.error && info.error.data && info.error.data.place && info.error.data.place.length >= 2) {
-						const errorStart: Position = {
-							line: info.error.data.place[0], 
-							character: info.error.data.place[1]
-						};
-						const errorEnd: Position = (info.error.data.place.length > 3) ? { 
-							line: info.error.data.place[2], 
-							character: info.error.data.place[3]
-						} : {
-							...errorStart
-						};
-						const txt: string = await fsUtils.readFile(fname);
-						if (txt) {
-							// error message
-							const message: string = info.error.data.error_string;
-							// error range
-							const errorRange: Range = getErrorRange(txt, errorStart, errorEnd, message);
-							// diagnostics
-							const diag: Diagnostic = {
-								severity: DiagnosticSeverity.Error,
-								range: {
-									start: { line: errorRange.start.line - 1, character: errorRange.start.character },
-									end: { line: errorRange.end.line - 1, character: errorRange.end.character },
-								},
-								message,
-								source: `\n${source} error`
+						// old pvs parser (legacy code)
+						if (info.error && info.error.data && info.error.data.place && info.error.data.place.length >= 2) {
+							const errorStart: Position = {
+								line: info.error.data.place[0], 
+								character: info.error.data.place[1]
 							};
-							this.connection?.sendDiagnostics({ uri: `file://${fname}`, diagnostics: [ diag ] });
-						} else {
-							console.error(`[pvs-language-server] Warning: unable to send error diagnostics for file ${fname}`);
-						}
-					}
-
-					// new pvs parser
-					else if (info.error && info.error.data && info.error.data.length > 0) {
-						let diagnostics: Diagnostic[];
-						if (typeof info.error.data == "string") {
-							diagnostics = [ {
-								range: {
-									start: { line: 0, character: 0 }, 
-									end: { line: 0, character: 0 }
-								},
-								message: info.error.data,
-								severity: DiagnosticSeverity.Error
-							} ];
-						} else {
-							let data: Diagnostic[] = info.error.data;
-
-							diagnostics = <Diagnostic[]> data.map(diag => {
-								return {
+							const errorEnd: Position = (info.error.data.place.length > 3) ? { 
+								line: info.error.data.place[2], 
+								character: info.error.data.place[3]
+							} : {
+								...errorStart
+							};
+							const txt: string = await fsUtils.readFile(fname);
+							if (txt) {
+								// error message
+								const message: string = info.error.data.error_string;
+								// error range
+								const errorRange: Range = getErrorRange(txt, errorStart, errorEnd, message);
+								// diagnostics
+								const diag: Diagnostic = {
+									severity: DiagnosticSeverity.Error,
 									range: {
-										start: { line: diag.range.start.line - 1, character: diag.range.start.character }, // lines in the editor start from 0
-										end: { line: diag.range.end.line - 1, character: diag.range.end.character }
+										start: { line: errorRange.start.line - 1, character: errorRange.start.character },
+										end: { line: errorRange.end.line - 1, character: errorRange.end.character },
 									},
-									message: diag.message,
-									severity: diag.severity
-								}
-							});
+									message,
+									source: `\n${source} error`
+								};
+								const linterDiags: Diagnostic[] = await this.runLinter(fname);
+								const diagnostics: Diagnostic[] = [ diag ].concat(linterDiags);
+								this.connection?.sendDiagnostics({ uri: `file://${fname}`, diagnostics });
+							} else {
+								console.error(`[pvs-language-server] Warning: unable to send error diagnostics for file ${fname}`);
+							}
 						}
+
+						// new pvs parser
+						else if (info.error && info.error.data && info.error.data.length > 0) {
+							let diagnostics: Diagnostic[];
+							if (typeof info.error.data == "string") {
+								diagnostics = [ {
+									range: {
+										start: { line: 0, character: 0 }, 
+										end: { line: 0, character: 0 }
+									},
+									message: info.error.data,
+									severity: DiagnosticSeverity.Error
+								} ];
+							} else {
+								let data: Diagnostic[] = info.error.data;
+								diagnostics = <Diagnostic[]> data.map(diag => {
+									return {
+										range: {
+											start: { line: diag.range.start.line - 1, character: diag.range.start.character }, // lines in the editor start from 0
+											end: { line: diag.range.end.line - 1, character: diag.range.end.character }
+										},
+										message: diag.message,
+										severity: diag.severity
+									}
+								});
+							}
+							const linterDiags: Diagnostic[] = await this.runLinter(fname);
+							diagnostics = diagnostics.concat(linterDiags);
+							this.connection?.sendDiagnostics({ uri: `file://${fname}`, diagnostics });
+						}
+					} else {
+						// send clean diagnostics + linter
+						const diagnostics: Diagnostic[] = await this.runLinter(fname);						
 						this.connection?.sendDiagnostics({ uri: `file://${fname}`, diagnostics });
 					}
 				} else {
-					// send clean diagnostics
+					// @M3 when file does not exist, send clean diagnostics for that file and remove diagnostics of non-existent file
 					this.connection?.sendDiagnostics({ uri: `file://${fname}`, diagnostics: [ ] });
+					delete this.diags[fname];
 				}
-				} else {
-						// @M3 send clean diagnostics and remove diagnostics of non-existent file
-						this.connection?.sendDiagnostics({ uri: `file://${fname}`, diagnostics: [ ] });
-						delete this.diags[fname];
-				}
-
 			}
 		}
 	}

@@ -1,8 +1,8 @@
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%
 % @theory: helloworld
 % @author: pmasci
-% @date: Wed, 23 Sep 2020 16:21:52 GMT
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% @date: Wed, 09 Sep 2026 11:06:34 GMT
+%%
 helloworld: THEORY
 BEGIN
 

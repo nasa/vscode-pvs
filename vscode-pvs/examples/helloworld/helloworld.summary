@@ -1,11 +1,9 @@
-Proof summary for theory helloworld
+*** Processing theory helloworld (2026/09/15 22:51:23) -- TCCs only
 
-	always_positive.................................................✅ proved              (0.581 s)
-	always_negative.................................................✅ proved              (0.317 s)
-	foo.............................................................✅ proved              (0.306 s)
-	sqrt_newton_TCC1................................................✅ proved              (0.335 s)
-	sqrt_newton_TCC2................................................✅ proved              (0.345 s)
-	plot_newton_TCC1................................................✅ proved              (0.335 s)
-	plot_newton_TCC2................................................✅ proved              (0.309 s)
 
-Theory helloworld totals: 7 formulas, 7 attempted, 7 succeeded (2.528 s)
+ Proof summary for theory helloworld
+   sqrt_newton_TCC1................................................✅ proved              (0.681 s)
+   sqrt_newton_TCC2................................................✅ proved              (0.696 s)
+   plot_newton_TCC1................................................✅ proved              (0.671 s)
+   plot_newton_TCC2................................................✅ proved              (0.674 s)
+   Theory totals: 4 formulas, 4 attempted, 4 succeeded (2.722 s)
