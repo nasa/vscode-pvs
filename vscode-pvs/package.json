@@ -134,8 +134,8 @@
 					},
 					"pvs.experimental.linter": {
 						"type": "boolean",
-						"default": true,
-						"description": "Enables PVS linter (default: true)"
+						"default": false,
+						"description": "Enables PVS linter (default: false)"
 					},
 					"pvs.settings.authorKey": {
 						"type": "string",
