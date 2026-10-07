@@ -1,4 +1,10 @@
 ## ChangeLog
+### 1.0.69 (2026.10.07)
+- Added capability to automatically check for new versions of PVS
+- Added pretty-print-expanded codelense for datatypes and co-datatypes
+- Improved installation wizard
+- Minor bug fixes and code cleanup
+
 ### 1.0.68 (2026.06.24)
 - Updated PVS installation wizard to download PVS binaries from github (master branch)
 - Fixed latent rendering bugs in prover console
