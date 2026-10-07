@@ -53,7 +53,7 @@ import { PvsLanguageClient } from '../pvsLanguageClient';
 import { readdirSync, existsSync, mkdirSync, copyFileSync, readFileSync, writeFileSync} from 'fs';
 
 // extension name
-export const extensionName: string = "@ext:paolomasci.vscode-pvs-8"; 
+export const extensionName: string = "@ext:paolomasci.vscode-pvs8"; 
 
 // vscode task
 export type ProgressTask = (progress: Progress<{ message?: string; increment?: number }>, token: CancellationToken) => Thenable<void>;
