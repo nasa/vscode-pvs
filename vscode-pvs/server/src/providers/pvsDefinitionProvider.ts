@@ -233,32 +233,37 @@ export class PvsDefinitionProvider {
 				const fname: string = importedTheory.result;
 				let desc: TheoryDescriptor[] = await fsUtils.listTheoriesInFile(fname);
 				desc = desc?.filter(tdesc => {
-					return tdesc.theoryName = symbolName;
+					return tdesc.theoryName === symbolName && 
+						// the following is needed to exclude the current theory from the list of imported theories
+						((tdesc.fileName !== theory.fileName && tdesc.fileExtension !== theory.fileExtension)
+							|| tdesc.contextFolder !== theory.contextFolder);
 				});
-				const start: Position = (desc && desc.length) ? desc[0].position : { line: 0, character: 0 };
-				let decl: string = "";
-				if (desc && desc.length) {
-					decl = fsUtils.readFile(fname);
-					decl = decl.split("\n").slice(start.line - 1).join("\n");
+				if (desc?.length) {
+					const start: Position = (desc && desc.length) ? desc[0].position : { line: 0, character: 0 };
+					let decl: string = "";
+					if (desc && desc.length) {
+						decl = fsUtils.readFile(fname);
+						decl = decl.split("\n").slice(start.line - 1).join("\n");
+					}
+					const def: PvsDefinition = {
+						theory: symbolName,
+						line: null,
+						character: null,
+						file: fname,
+						symbolName: symbolName,
+						symbolTheory: symbolName,
+						symbolDeclaration: decl,
+						symbolDeclarationRange: { 
+							start, 
+							end: start
+						},
+						symbolDeclarationFile: fname,
+						symbolDoc: null,
+						comment: `Imported theory ${symbolName}`,
+						error: null
+					};
+					candidates.push(def);
 				}
-				const def: PvsDefinition = {
-					theory: symbolName,
-					line: null,
-					character: null,
-					file: fname,
-					symbolName: symbolName,
-					symbolTheory: symbolName,
-					symbolDeclaration: decl,
-					symbolDeclarationRange: { 
-						start, 
-						end: start
-					},
-					symbolDeclarationFile: fname,
-					symbolDoc: null,
-					comment: `Imported theory ${symbolName}`,
-					error: null
-				};
-				candidates.push(def);
 			}
 		}
 
