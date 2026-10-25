@@ -1278,3 +1278,9 @@ export interface ClientMessage  {
   	libPaths?: string[];
 	workspace?: string;
 }
+
+export interface PatchDescriptor {
+	fname: string, 
+	description: string, 
+	latest_affected_version?: string
+};

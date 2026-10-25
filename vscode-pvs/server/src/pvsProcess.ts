@@ -36,7 +36,7 @@
  * TERMINATION OF THIS AGREEMENT.
  **/
 
-import { spawn, ChildProcess } from 'child_process';
+import { spawn, ChildProcess, execFileSync } from 'child_process';
 // note: ./common is a symbolic link. if vscode does not find it, try to restart TS server: CTRL + SHIFT + P to show command palette, and then search for Typescript: Restart TS Server
 import { PvsVersionDescriptor, SimpleConnection } from './common/serverInterface'
 import * as path from 'path';
@@ -225,9 +225,14 @@ export class PvsProcess {
 		console.log(`[${fsUtils.generateTimestamp()}] `+`[PvsProcess.activate] ACL_LOCALE=${process.env["ACL_LOCALE"]}, LC_ALL=${process.env["LC_ALL"]}, LANG=${process.env["LANG"]}`);
 		// pvs args
 		const pvs: string = path.join(this.pvsPath, "pvs");
+
+		// get pvs version info
+		const version_info: string[] = execFileSync(pvs, ['--version'])?.toString()?.trim()?.match(/[\d\.]+$/gm);
+		console.log({ version_info });
+		const ver: string | null = version_info?.length ? version_info[0] : null;
 		
 		// Manually loads PVS patches for VSCode-PVS
-		const loadAdditionalPatchesCode: string = PvsPackageManager.generateLoadOwnPatchesCode();
+		const loadAdditionalPatchesCode: string = PvsPackageManager.generateLoadOwnPatchesCode({ ver });
 		let args: string[] = [ "-raw" , "-port", `${this.serverPort}`];
 		if (loadAdditionalPatchesCode.length > 0) {
 			args = args.concat(["-E", loadAdditionalPatchesCode]);

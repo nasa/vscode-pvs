@@ -44,13 +44,13 @@ import {
     InstallWithProgressRequest, InstallWithProgressResponse, NASALibDownloader, 
     NASALibDownloaderRequest, ShellCommand, ListVersionsWithProgressRequest, 
     ListVersionsWithProgressResponse,
-    CheckForUpdatesWithProgressResponse
+    CheckForUpdatesWithProgressResponse,
+    PatchDescriptor
 } from '../common/serverInterface';
 import * as path from 'path';
 import { Connection } from 'vscode-languageserver';
-import { shellCommandToString } from '../common/fsUtils';
+import { compareVersions, shellCommandToString } from '../common/fsUtils';
 import { colorText, PvsColor } from '../common/colorUtils';
-import { PvsProxy } from '../pvsProxy';
 
 /**
  * Server-side implementation of package manager class for downloding/installing PVS
@@ -66,12 +66,12 @@ export class PvsPackageManager {
     /**
      * List of approved patches for pvs
      */
-    static readonly approvedPatches: { fname: string, description: string }[] = [
+    static readonly approvedPatches: PatchDescriptor[] = [
         { fname: "avoids-debugger-on-proving-session.lisp", description: "Avoids errors to trigger the debugger in a proof session" },
         { fname: "lisp-rule-no-quoted-string.lisp", description: "Prevents the lisp proof rule from returning quoted strings" },
         { fname: "interface--pvs-emacs.lisp", description: "Ensures each log message starts in a new line and print also date of timestamp" },
         { fname: "rules.lisp", description: "Uses format-if to print help on proof commands" },
-        { fname: "patch-20260101-context--avoids-lock-on-package-when-intern-assert.lisp", description: "Avoids LOCK ON PACKAGE error when reading prf file"},
+        { fname: "patch-20260101-context--avoids-lock-on-package-when-intern-assert.lisp", description: "Avoids LOCK ON PACKAGE error when reading prf file", latest_affected_version: "8.1.2" },
         { fname: "prettyprint-expanded.lisp", description: "defrequest for prettyprint-expanded" },
         { fname: "save-proof-info.lisp", description: "defrequest for save proof" },
         { fname: "patch-20260708-pvs-meta-info-additions.lisp", description: "defrequest for pvs-meta-info" },
@@ -356,10 +356,22 @@ export class PvsPackageManager {
     /**
      * @returns lisp code to load the PVS patches for VSCode-PVS 
      */
-    static generateLoadOwnPatchesCode(): string {
+    static generateLoadOwnPatchesCode(opt?: { ver?: string }): string {
         let result: string = "";
-        if(PvsPackageManager.approvedPatches.length>0){
-            result = `(dolist (file (list "${PvsPackageManager.approvedPatches.map((patchInfo) => path.join(__dirname, "..", "..", "..", "pvs-patches", patchInfo.fname)).join("\" \"")}")) (handler-case (progn (format t "~&~%Loading VSCode-PVS patch ~a~%" file) (load file) (format t "~&~%VSCode-PVS patch ~a LOADED~%~%" file)) (error (c) (format *error-output* "Skipping VSCode-PVS patch ~A due to error: ~A~%" file c))))`;
+        const ver: string | null = opt?.ver || null;
+        const requiredPatches: PatchDescriptor[] = PvsPackageManager.approvedPatches.filter((patchInfo) => {
+            if (ver && patchInfo?.latest_affected_version) {
+                const gt: boolean = compareVersions(ver, patchInfo.latest_affected_version) > 0;
+                if (gt) {
+                    console.log(`[pvs-package-manager] Excluding patch ${patchInfo.fname} (latest affected version was ${patchInfo.latest_affected_version})`);
+                    return false;
+                }
+            }
+            console.log(`[pvs-package-manager] Including patch ${patchInfo.fname}`);
+            return true;
+        });
+        if(requiredPatches.length > 0){
+            result = `(dolist (file (list "${requiredPatches.map((patchInfo) => path.join(__dirname, "..", "..", "..", "pvs-patches", patchInfo.fname)).join("\" \"")}")) (handler-case (progn (format t "~&~%Loading VSCode-PVS patch ~a~%" file) (load file) (format t "~&~%VSCode-PVS patch ~a LOADED~%~%" file)) (error (c) (format *error-output* "Skipping VSCode-PVS patch ~A due to error: ~A~%" file c))))`;
         }
         return result;
     }

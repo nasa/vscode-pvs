@@ -409,9 +409,10 @@ export class VSCodePvsPackageManager {
                         console.log(`Clean success: ${success}`);
                     }
 					if (!fsUtils.fileExists(pvsExecutable) || opt?.update || opt?.force) {
+                        // these are the final commands to complete the installation of PVS: create target folder, unzip tgz into target folder, create file with version number
 						this.terminal.log(colorText(`Installing PVS to ${pvsPath}`, PvsColor.blue), { addNewLine: true });
                         const shellCommand: ShellCommand = {
-							cmd: `mkdir -p ${pvsPath} && cd ${baseFolder} && tar -xf ${desc.fname} -C ${baseFolder}`
+							cmd: `mkdir -p ${pvsPath} && cd ${baseFolder} && tar -xf ${desc.fname} -C ${baseFolder} && echo ${info?.version} > ${pvsPath}/pvs.version`
 						};
 						const success: boolean = await this.installWithProgress("PVS", {
 							shellCommand,

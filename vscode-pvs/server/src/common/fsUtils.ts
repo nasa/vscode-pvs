@@ -2799,3 +2799,27 @@ export function verifyUpdateInfo (desc: CheckForUpdatesWithProgressResponse): Ch
 		action: (dd > N_DAYS) ? "update" : "none"
 	};
 }
+
+/**
+ * Utility function for comparing two pvs versions
+ * @returns 1 when v1 > v2; -1 when v1 < v2; 0 when v1 === v2
+ * example compareVersions("1.2.10", "1.2.2") > 0; // true 
+ */
+export function compareVersions (v1: string, v2: string): number {
+    const parts1: number[] = v1.split('.').map(Number);
+    const parts2: number[] = v2.split('.').map(Number);
+    
+    // Determine the maximum length to handle missing sub-versions (e.g., '1.2' vs '1.2.0')
+    const maxLength: number = Math.max(parts1.length, parts2.length);
+    
+    for (let i = 0; i < maxLength; i++) {
+        // Fallback to 0 if a version segment doesn't exist
+        const num1: number = i < parts1.length ? parts1[i] : 0;
+        const num2: number = i < parts2.length ? parts2[i] : 0;
+        
+        if (num1 > num2) { return 1; }   // v1 is greater
+        if (num1 < num2) { return -1; }  // v2 is greater
+    }
+    
+    return 0; // Both versions are equal
+}
