@@ -49,8 +49,11 @@ loc-client:
 	find . -name '*.ts' ! -name '*.d.ts' -path '*client/src/*' | xargs wc -l
 
 release: all install-vsce audit
-	node_modules/@vscode/vsce/vsce package
+	node_modules/@vscode/vsce/vsce package --follow-symlinks
 	@echo "\033[0;32m** Release ready! To publish the release, type 'make publish' **\033[0m"
+
+tree:
+	node_modules/@vscode/vsce/vsce ls --tree 
 
 vsix:
 	make release

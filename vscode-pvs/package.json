@@ -2127,11 +2127,11 @@
 	"devDependencies": {
 		"@types/chai": "^5.2.3",
 		"@types/mocha": "^10.0.10",
-		"@types/node": "^20.11.1",
+		"@types/node": "^26.6.5",
 		"@types/vscode": "^1.76.0",
 		"@typescript-eslint/eslint-plugin": "^8.61.0",
 		"@typescript-eslint/parser": "^8.61.0",
-		"@vscode/vsce": "^2.32.0",
+		"@vscode/vsce": "^4.0.0",
 		"assert": "^2.1.0",
 		"chai": "^6.2.2",
 		"eslint": "^10.8.0",
@@ -2144,7 +2144,8 @@
 		"diff": "^9.0.0",
 		"linkify-it": "^6.1.0",
 		"serialize-javascript": "^7.0.7",
-		"markdown-it": "^15.0.0"
+		"markdown-it": "^15.0.0",
+		"@azure/msal-node": "^7.1.1"
 	},
 	"resolutions": {
 		"mem": "^6.1.0",
