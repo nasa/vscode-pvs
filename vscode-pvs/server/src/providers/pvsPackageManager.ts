@@ -363,7 +363,7 @@ export class PvsPackageManager {
             if (ver && patchInfo?.latest_affected_version) {
                 const gt: boolean = compareVersions(ver, patchInfo.latest_affected_version) > 0;
                 if (gt) {
-                    console.log(`[pvs-package-manager] Excluding patch ${patchInfo.fname} (latest affected version was ${patchInfo.latest_affected_version})`);
+                    console.log(`[pvs-package-manager] Excluding patch ${patchInfo.fname} (current version is ${ver}, latest affected version was ${patchInfo.latest_affected_version})`);
                     return false;
                 }
             }
