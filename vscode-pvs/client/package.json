@@ -20,10 +20,11 @@
 		"vscode": "^1.76.0"
 	},
 	"dependencies": {
-		"@xterm/xterm": "^6.0.0",
+		"@modelcontextprotocol/sdk": "^1.32.2",
 		"animate.css": "^4.1.1",
 		"backbone": "^1.4.0",
 		"bootstrap": "^4.6.0",
+		"cors": "^2.8.6",
 		"d3-hierarchy": "^2.0.0",
 		"font-awesome": "^4.7.0",
 		"handlebars": "^4.7.7",
@@ -31,10 +32,14 @@
 		"pvsioweb.prototype-builder.min": "^0.0.21",
 		"typescript": "^4.9.5",
 		"underscore": "^1.13.1",
-		"vscode-languageclient": "^5.2.1"
+		"vscode-languageclient": "^5.2.1",
+		"xterm": "^4.18.0",
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@types/backbone": "^1.3.42",
+		"@types/cors": "^2.8.19",
+		"@types/express": "^5.0.6",
 		"@types/jquery": "^3.5.5",
 		"@types/node": "^20.11.1",
 		"@types/vscode": "^1.76.0"

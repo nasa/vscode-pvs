@@ -2151,10 +2151,13 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 						extensionPath : this.extensionPath
 					});
 					this.createServiceProviders();
-				}	
+				}
+				// check if PVS patches need to be loaded
+				const autoLoadPvsPatches: boolean = !!(this.connection && await this.connection?.workspace.getConfiguration("pvs.settings.loadPvsPatches"));
 				const success: ProcessCode = await this.pvsProxy?.activate({
 					debugMode: opt.debugMode, 
 					verbose: opt.debugMode !== false,
+					autoLoadPvsPatches,
 					pvsErrorManager: this.pvsErrorManager
 				});
 				if (success === ProcessCode.PVS_NOT_FOUND) {
@@ -2174,6 +2177,16 @@ export class PvsLanguageServer extends fsUtils.PostTask {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * stop pvs server
+	 */
+	async stopPvsServer (): Promise<boolean> {
+		if (this.pvsProxy) {
+			await this.pvsProxy?.killPvsServer();
+		}
+		return true;
 	}
 
 	/**

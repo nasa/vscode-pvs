@@ -80,6 +80,7 @@ describe("pvs-proxy", () => {
             'collect-theory-usings',
             'delete-proof-of-formula',
             'find-declaration',
+            'generate-random-instances', // new in pvs8.1.2
             'generate-test-cases', // new in pvs8.1
             'get-proof-scripts',
             'help',

@@ -7,8 +7,9 @@
 		"lib": [ "es7" ],
 		"sourceMap": true,
 		"strictNullChecks": false,
+		"esModuleInterop": true,
 		"types": [
-			"handlebars", "mocha"
+			"handlebars", "mocha", "node"
 		]
 	},
 	"include": [

@@ -78,7 +78,6 @@ import { VSCodePvsFileViewer } from "./views/vscodePvsFileViewer";
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { log } from "console";
 import { VSCodePvsPathEvaluator } from "./views/vscodePvsPathEvaluator";
 
 // FIXME: use Backbone.Model
@@ -90,7 +89,7 @@ export class EventsDispatcher {
     protected proofExplorer: VSCodePvsProofExplorer;
 
     // protected vscodePvsTerminal: VSCodePvsTerminal;
-    protected xterm: VSCodePvsXTerm;
+    public xterm: VSCodePvsXTerm;
 
     // debounce timer
     protected uiDebouncer: NodeJS.Timeout = null;
@@ -112,6 +111,18 @@ export class EventsDispatcher {
 
     protected pvsFailureHandlers: Array<(params: any) => void> = [];
     protected pathEvaluator: VSCodePvsPathEvaluator;
+
+    protected proofCommandResponseListeners: Array<(desc: ProofCommandResponse) => void> = [];
+    public addProofCommandResponseListener(cb: (desc: ProofCommandResponse) => void) { this.proofCommandResponseListeners.push(cb); }
+    public removeProofCommandResponseListener(cb: (desc: ProofCommandResponse) => void) { this.proofCommandResponseListeners = this.proofCommandResponseListeners.filter(l => l !== cb); }
+
+    protected proveFormulaResponseListeners: Array<(desc: ProveFormulaResponse) => void> = [];
+    public addProveFormulaResponseListener(cb: (desc: ProveFormulaResponse) => void) { this.proveFormulaResponseListeners.push(cb); }
+    public removeProveFormulaResponseListener(cb: (desc: ProveFormulaResponse) => void) { this.proveFormulaResponseListeners = this.proveFormulaResponseListeners.filter(l => l !== cb); }
+
+    protected typecheckFileResponseListeners: Array<(desc: any) => void> = [];
+    public addTypecheckFileResponseListener(cb: (desc: any) => void) { this.typecheckFileResponseListeners.push(cb); }
+    public removeTypecheckFileResponseListener(cb: (desc: any) => void) { this.typecheckFileResponseListeners = this.typecheckFileResponseListeners.filter(l => l !== cb); }
 
     constructor (client: LanguageClient, handlers: {
         statusBar: VSCodePvsStatusBar,
@@ -269,6 +280,13 @@ export class EventsDispatcher {
                     quiet: true
                 });
             }
+            this.typecheckFileResponseListeners?.forEach(listener => {
+                try {
+                    listener(desc);
+                } catch (e) {
+                    console.error("Error in typecheck", e);
+                }
+            });
         });
         this.client.onNotification(serverRequest.generateTccs, (desc: {
             response: PvsContextDescriptor, 
@@ -329,6 +347,14 @@ export class EventsDispatcher {
                 // update proof mate
                 this.proofMate.updateRecommendations(desc.res);
             }
+            // Trigger listeners
+            this.proofCommandResponseListeners.forEach(listener => {
+                try {
+                    listener(desc);
+                } catch (e) {
+                    console.error("Error in proofCommandResponseListener", e);
+                }
+            });
         });
 
         //----------------
@@ -579,6 +605,13 @@ export class EventsDispatcher {
             //     // this.proofExplorer.startProof();
             //     this.proofMate.startProof();                
             // }
+            this.proveFormulaResponseListeners.forEach(listener => {
+                try {
+                    listener(desc);
+                } catch (e) {
+                    console.error("Error in proveFormulaResponseListener", e);
+                }
+            });
         });
 
         this.client.onRequest(serverEvent.pvsServerFail, (desc: { msg?: string }) => {

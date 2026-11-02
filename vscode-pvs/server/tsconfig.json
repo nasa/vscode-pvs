@@ -2,12 +2,12 @@
 	"compilerOptions": {
 		"target": "es6",
 		"module": "commonjs",
-		"moduleResolution": "node",
 		"sourceMap": true,
 		"outDir": "out",
 		"rootDir": "src",
 		"lib": [ "es6" ],
 		"strictNullChecks": false,
+		"esModuleInterop": true,
 		"allowJs": true
 	},
 	"include": ["src"],

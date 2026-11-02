@@ -204,7 +204,8 @@ export class PvsProcess {
 		enableNotifications?: boolean, 
 		webSocketPort?: number,
 		serverPort?: number,
-		verbose?: boolean
+		verbose?: boolean,
+		autoLoadPvsPatches?: boolean
 	}): Promise<ProcessCode> {
 		console.info(`[${fsUtils.generateTimestamp()}] `+"[pvsProcess.activate] start... ");
 		if (this.pvsProcess) {
@@ -227,14 +228,13 @@ export class PvsProcess {
 		const pvs: string = path.join(this.pvsPath, "pvs");
 
 		// get pvs version info
-		const version_info: string[] = execFileSync(pvs, ['--version'])?.toString()?.trim()?.match(/[\d\.]+$/gm);
-		console.log({ version_info });
-		const ver: string | null = version_info?.length ? version_info[0] : null;
+		const ver: string | null = fsUtils.getPvsVersion(this.pvsPath);
 		
 		// Manually loads PVS patches for VSCode-PVS
-		const loadAdditionalPatchesCode: string = PvsPackageManager.generateLoadOwnPatchesCode({ ver });
+		const loadAdditionalPatchesCode: string = opt?.autoLoadPvsPatches ? PvsPackageManager.generateLoadOwnPatchesCode({ ver }) : null;
 		let args: string[] = [ "-raw" , "-port", `${this.serverPort}`];
-		if (loadAdditionalPatchesCode.length > 0) {
+		if (loadAdditionalPatchesCode?.length > 0) {
+			console.log(`[PvsProcess.activate] Loading PVS Patches`)
 			args = args.concat(["-E", loadAdditionalPatchesCode]);
 		}
 

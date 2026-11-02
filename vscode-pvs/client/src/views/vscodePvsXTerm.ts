@@ -191,6 +191,11 @@ export class VSCodePvsXTerm extends Backbone.Model implements Terminal {
     // timer for delayed focus
     protected tfocus: NodeJS.Timeout = null;
 
+    protected eventsDispatcher: any = null;
+    public setEventsDispatcher (eventsDispatcher: any): void {
+        this.eventsDispatcher = eventsDispatcher;
+    }
+
     // pointer to proof explorer
     protected proofExplorer: VSCodePvsProofExplorer;
 
@@ -380,7 +385,7 @@ export class VSCodePvsXTerm extends Backbone.Model implements Terminal {
             ...formula
         });
         const success: boolean = await new Promise((resolve, reject) => {
-            this.client.onRequest(serverEvent.proveFormulaResponse, (data: ProveFormulaResponse) => {
+            const onProveFormulaResponse = (data: ProveFormulaResponse) => {
               console.log(`[${fsUtils.generateTimestamp()}] `+`[vscodePvsXTerm] responding request ${serverEvent.proveFormulaResponse} - param: ${JSON.stringify(data)} `); // #DEBUG
                 if (this.sessionType) {
                     if (this.prettyPrinter) {
@@ -401,15 +406,30 @@ export class VSCodePvsXTerm extends Backbone.Model implements Terminal {
                         this.log(msg?.trim());
                     }
                 }
+                cleanup();
                 resolve(true);
-            });
+            };
             // The following handler is registered here because proof commands may originate from proof-explorer.
             // This handler will be replaced by the one in sendText as soon as a sendText is performed.
-            this.client.onRequest(serverEvent.proofCommandResponse, (data: ProofCommandResponse) => {
-              console.log(`[${fsUtils.generateTimestamp()}] `+`[vscodePvsXTerm] responding request ${serverEvent.proofCommandResponse} - param: ${JSON.stringify(data)} `); // #DEBUG
-                // console.log(`[${fsUtils.generateTimestamp()}] `+"[vscode-pvs-xterm] proofCommandResponse", data);
+            const onProofCommandResponse = (data: ProofCommandResponse) => {
+                console.log(`[${fsUtils.generateTimestamp()}] `+`[vscodePvsXTerm] responding request ${serverEvent.proofCommandResponse} - param: ${JSON.stringify(data)} `); // #DEBUG
                 this.onProverResponse(data);
-            });
+            };
+
+            const cleanup = () => {
+                if (this.eventsDispatcher) {
+                    this.eventsDispatcher.removeProveFormulaResponseListener(onProveFormulaResponse);
+                    this.eventsDispatcher.removeProofCommandResponseListener(onProofCommandResponse);
+                }
+            };
+
+            if (this.eventsDispatcher) {
+                this.eventsDispatcher.addProveFormulaResponseListener(onProveFormulaResponse);
+                this.eventsDispatcher.addProofCommandResponseListener(onProofCommandResponse);
+            } else {
+                this.client.onRequest(serverEvent.proveFormulaResponse, onProveFormulaResponse);
+                this.client.onRequest(serverEvent.proofCommandResponse, onProofCommandResponse);
+            }
         });
         return success;
     }
@@ -711,7 +731,7 @@ export class VSCodePvsXTerm extends Backbone.Model implements Terminal {
     /**
      * Sends a command to pvs-server
      */
-    async sendTextToServer (text: string, addNewLine?: boolean): Promise<boolean> {
+    async sendTextToServer (text: string, addNewLine?: boolean, origin: string = "xterm-pvs"): Promise<boolean> {
         this.mirror(`${this.prompt} ${text}`);
         // return new Promise((resolve, reject) => {
             if (this.sessionType === "evaluator") {
@@ -731,7 +751,7 @@ export class VSCodePvsXTerm extends Backbone.Model implements Terminal {
                 const command: PvsProofCommand = {
                     cmd: balancePar(text.trim()),
                     ...<PvsFormula> this.target,
-                    origin: "xterm-pvs"
+                    origin
                 };
                 const success: boolean = await this.sendProverCommand(command);
                 return success;
@@ -772,7 +792,7 @@ export class VSCodePvsXTerm extends Backbone.Model implements Terminal {
                 const parens: CheckParResult = checkPar(req?.cmd, { includeStringContent: true });
 				if (parens?.success) {
                     this.client.sendRequest(serverRequest.proofCommand, req);
-                    this.client.onRequest(serverEvent.proofCommandResponse, (data: ProofCommandResponse) => {
+                    const onProofCommandResponse = (data: ProofCommandResponse) => {
                       console.log(`[${fsUtils.generateTimestamp()}] `+`[vscodePvsXTerm] responding request ${serverEvent.proofCommandResponse} - param: ${JSON.stringify(data)} `); // #DEBUG
                         data.req = req; // copy request to make sure meta fields are preserved, e.g., 'origin', as this is needed by the prover console to show correct feedback
                         this.onProverResponse(data);
@@ -780,9 +800,16 @@ export class VSCodePvsXTerm extends Backbone.Model implements Terminal {
                             typeof data.res === "string" ? isQEDCommand(data.res)
                                 : !isInvalidCommand(data.res) && !noChange(data.res)
                                     : false;
+                        if (this.eventsDispatcher) {
+                            this.eventsDispatcher.removeProofCommandResponseListener(onProofCommandResponse);
+                        }
                         resolve(success);
-                        // resolve(data);
-                    });
+                    };
+                    if (this.eventsDispatcher) {
+                        this.eventsDispatcher.addProofCommandResponseListener(onProofCommandResponse);
+                    } else {
+                        this.client.onRequest(serverEvent.proofCommandResponse, onProofCommandResponse);
+                    }
                 } else {
                     // report unbalanced parens to the user
                     const err: PvsProofState = {
@@ -1094,13 +1121,15 @@ export class VSCodePvsXTerm extends Backbone.Model implements Terminal {
      * Internal function, disables handlers and marks the session as terminated
      */
     protected terminateSession (): void {
-        // disable handlers
-        this.client.onRequest(serverEvent.proofCommandResponse,() => {
-            console.log(`[${fsUtils.generateTimestamp()}] `+`[vscodePvsXTerm] responding request ${serverEvent.proofCommandResponse}`); // #DEBUG        
-        });
-        this.client.onRequest(serverEvent.evaluatorCommandResponse, () => {
-            console.log(`[${fsUtils.generateTimestamp()}] `+`[vscodePvsXTerm] responding request ${serverEvent.evaluatorCommandResponse}`); // #DEBUG        
-        });
+        // disable handlers if we are not using eventsDispatcher
+        if (!this.eventsDispatcher) {
+            this.client.onRequest(serverEvent.proofCommandResponse,() => {
+                console.log(`[${fsUtils.generateTimestamp()}] `+`[vscodePvsXTerm] responding request ${serverEvent.proofCommandResponse}`); // #DEBUG        
+            });
+            this.client.onRequest(serverEvent.evaluatorCommandResponse, () => {
+                console.log(`[${fsUtils.generateTimestamp()}] `+`[vscodePvsXTerm] responding request ${serverEvent.evaluatorCommandResponse}`); // #DEBUG        
+            });
+        }
         // clear session type -- this is equivalent to marking the session as terminated
         this.sessionType = null;
     }

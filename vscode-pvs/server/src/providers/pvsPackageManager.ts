@@ -203,56 +203,73 @@ export class PvsPackageManager {
      * The list is ordered by version number (the most recent version is in position 0).
      */
     static async listDownloadableVersionsWithProgress (connection: Connection, req: ListVersionsWithProgressRequest): Promise<ListVersionsWithProgressResponse> {
-        const cmd: string = fsUtils.lsPvsVersions({ version: "8.1" });
-
         const res: DownloadWithProgressResponse = {
             progressInfo: true,
-            stdOut: cmd + "\n"
+            stdOut: "Retrieving PVS versions from https://github.com/SRI-CSL/PVS/\n"
         };
         connection?.sendNotification(serverRequest.listVersionsWithProgress, { req, res });
         try {
-            const ls: Buffer = execSync(cmd);
-            if (ls) {
-                const osName: string = fsUtils.getOs().version;
-                const archName: string = fsUtils.getArch();
-                const out: string = ls.toLocaleString().trim().replace("/SRI-CSL/PVS/tree/", "");
-                const stdOut: string = `https://github.com/SRI-CSL/PVS/releases/download/${out}/${out.replace(/8.\d*/, "")}-${osName}-${archName}.tgz`;
+            const ls: { versions: string[] } = await PvsPackageManager.listDownloadableVersions();
+            if (ls.versions?.length) {
                 const res: DownloadWithProgressResponse = {
                     progressInfo: true,
-                    stdOut
+                    stdOut: ls.versions[0]
                 };
                 connection?.sendNotification(serverRequest.listVersionsWithProgress, { req, res });
-                return { versions: [ stdOut ] };
-                // return fsUtils.parseLsPvsVersions(out);
             }
+            return { versions: ls.versions };
         } catch (error) {
             const res: DownloadWithProgressResponse = {
                 progressInfo: true,
                 stdErr: error + "\n"
             };
             connection?.sendNotification(serverRequest.listVersionsWithProgress, { req, res });
-            return null;
             // unable to list versions
+            return null;
         }
-        return null;
     }
-
+    
     /**
      * Utility function, returns the list of downloadable PVS versions
      */
     static async listDownloadableVersions (command?: string): Promise<{ versions: string[] }> {
+        // get assets
         // curl -L "https://github.com/SRI-CSL/PVS/releases?q=master" | grep -m 1 /SRI-CSL/PVS/tree/pvs8.1-master | sed -En 's/.*href="([^"]*)".*/\\1/p'
+        // curl -L "https://github.com/SRI-CSL/PVS/releases" | grep "/SRI-CSL/PVS/tree" | sed -En 's/.*href="([^"]*)".*/\1/p' 
+        // curl -L "https://github.com/SRI-CSL/PVS/releases" | grep "https://github.com/SRI-CSL/PVS/releases/expanded_assets" | sed -n 's/.*expanded_assets\/\([^"\/]*\).*/\1/p'
         const cmd: string = command || fsUtils.lsPvsVersions({ version: "8.1" });
         try {
             console.log(`[pvs-package-manager] Executing '${cmd}'`);
-            const ls: Buffer = execSync(cmd);
-            if (ls) {
+            const assets: string[] = execSync(cmd)?.toLocaleString()?.trim()?.split("\n")?.filter((asset: string) => {
+                const url: RegExpExecArray = /\bsrc\s*=\s*(["'])(.*?)\1/.exec(asset);
+                return url?.length > 2;
+            }).map((asset: string) => {
+                const url: RegExpExecArray = /\bsrc\s*=\s*(["'])(.*?)\1/.exec(asset);
+                return url[2];
+            }).filter((asset: string) => {
+                return !asset.includes("-dev"); // exclude development versions
+            });
+            if (assets?.length) {
+                // get downloadable files for the most recent asset
+                // curl -L "https://github.com/SRI-CSL/PVS/releases/expanded_assets/pvs8.1.3" | grep "/SRI-CSL/PVS/releases/download/"
+                const cmd1: string = `curl -L "${assets[0]}" | grep "/SRI-CSL/PVS/releases/download/"`;
+                console.log(`[pvs-package-manager] Executing '${cmd1}'`);
                 const osName: string = fsUtils.getOs().version;
                 const archName: string = fsUtils.getArch();
-                const out: string = ls.toLocaleString().trim().replace("/SRI-CSL/PVS/tree/", "");
-                const stdOut: string = `https://github.com/SRI-CSL/PVS/releases/download/${out}/${out.replace(/8.\d*/, "")}-${osName}-${archName}.tgz`;
-                return { versions: [ stdOut ] };
-                // return fsUtils.parseLsPvsVersions(out);
+                const files: string[] = execSync(cmd1)?.toLocaleString()?.trim()?.split("\n").filter((ver: string) => {
+                    const url: RegExpExecArray = /\bhref\s*=\s*(["'])(.*?)\1/.exec(ver);
+                    return url?.length > 2;
+                }).map((ver: string) => {
+                    const url: RegExpExecArray = /\bhref\s*=\s*(["'])(.*?)\1/.exec(ver);
+                    return url[2];
+                }).filter((ver: string) => {
+                    return ver.includes(osName) && ver.includes(archName);
+                }).map((ver: string) => {
+                    return "https://github.com" + ver;
+                });
+                if (files?.length) {
+                    return { versions: files };
+                }
             }
         } catch (error) {
             return null;
@@ -275,8 +292,8 @@ export class PvsPackageManager {
         // const N_DAYS: number = 2;
         const dnl: { versions: string[] } = await PvsPackageManager.listDownloadableVersions()
         console.log(dnl);
-        if (dnl?.versions?.length && dnl.versions[0]) {
-            const regex: RegExp = new RegExp(`pvs-${fsUtils.preferredBranch}-(\\d\\d\\d\\d)(\\d\\d)(\\d\\d)-`); // YYYYmmdd
+        if (dnl?.versions?.length) {
+            const regex: RegExp = new RegExp(`-(\\d\\d\\d\\d)(\\d\\d)(\\d\\d)-`); // YYYYmmdd
             const match: RegExpMatchArray = regex.exec(dnl.versions[0]);
             if (match?.length > 3) {
                 const dateNewVersion: Date = new Date(+match[1], +match[2] - 1, +match[3]);
@@ -292,7 +309,7 @@ export class PvsPackageManager {
                         console.log(dnl.versions[0]);
                         return {
                             "stable-url": dnl.versions[0], 
-							"stable-date": dateNewVersion.toDateString(),
+                            "stable-date": dateNewVersion.toDateString(),
                             "pvs-build-date": dateCurrentVersion.toDateString()
                         };
                     // }

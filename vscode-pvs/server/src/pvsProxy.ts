@@ -117,6 +117,7 @@ export class PvsProxy {
 	protected showBanner: boolean = true;
 	protected debugMode: boolean = false;
 	protected verbose: boolean = false;
+	protected autoLoadPvsPatches: boolean = true;
 
 	readonly MAXTIME: number = 2000; // millis
 	readonly MAX_PORT_ATTEMPTS: number = 200;
@@ -937,7 +938,13 @@ export class PvsProxy {
 	 * pvs-proxy activation function
 	 * @param opt 
 	 */
-	async activate(opt?: { debugMode?: boolean, showBanner?: boolean, verbose?: boolean, pvsErrorManager?: PvsErrorManager }): Promise<ProcessCode> {
+	async activate(opt?: {
+		debugMode?: boolean, 
+		showBanner?: boolean, 
+		verbose?: boolean, 
+		pvsErrorManager?: PvsErrorManager,
+		autoLoadPvsPatches?: boolean
+	}): Promise<ProcessCode> {
 		opt = opt || {};
 		console.log(`[${fsUtils.generateTimestamp()}] `+`[pvs-proxy.activate] Starting pvs-proxy...`);
 		if (this.remoteActive) {
@@ -963,6 +970,7 @@ export class PvsProxy {
 		this.showBanner = (opt.showBanner === undefined) ? true : opt.showBanner;
 		this.debugMode = !!opt.debugMode;
 		this.verbose = !!opt.verbose;
+		this.autoLoadPvsPatches = !!opt.autoLoadPvsPatches;
 
 		if (this.externalServer){
 			this.connection?.sendNotification("server.status.progress", { msg: "Waiting for the external server to respond..." });
@@ -2449,18 +2457,16 @@ export class PvsProxy {
 	 * Loads pvs version information
 	 */
 	async loadPvsVersionInfo(): Promise<PvsVersionDescriptor | null> {
-		let pvsVersion: string = undefined;
+		let pvsVersion: string = fsUtils.getPvsVersion(this.pvsPath);;
 		let lispVersion: string = undefined;
 		let nasaLibVersion: string = undefined;
 		let pvsLibPaths: string[] = undefined;
 
-		let pvsVersionResponse: PvsResponse 
-		  = await this.lisp(`(get-pvs-version-information)`);
+		let pvsVersionResponse: PvsResponse = await this.lisp(`(get-pvs-version-information)`);
 		if (pvsVersionResponse && pvsVersionResponse.result) {
 			const regexp: RegExp = /\(\"?(\d+(?:.?\d+)*)\"?[\s|NIL]*\"?([\w\s\d\.]*)\"?/g; // group 1 is pvs version, group 2 is lisp version
 			const info: RegExpMatchArray = regexp.exec(pvsVersionResponse.result);
 			if (info && info.length > 2) {
-				pvsVersion = info[1].trim();
 				lispVersion = info[2].replace("International", "").trim();
 			}
 		}
@@ -2485,7 +2491,8 @@ export class PvsProxy {
 			const date: Date = new Date(pvsMetaInfo["build-date"]);
 			console.log(date);
 		}
-		
+				
+		// return pvs version info
 		this.pvsVersionInfo = {
 			"pvs-version": pvsVersion,
 			"lisp-version": lispVersion,
@@ -2679,7 +2686,11 @@ export class PvsProxy {
 			this.pvsServerProcessStatus = ProcessCode.SUCCESS;
 		} else {
 			const connection: SimpleConnection = (opt.enableNotifications) ? this.connection : null;
-			const proc: PvsProcess = new PvsProcess(this.pvsPath, { connection, pvsErrorManager: this.pvsErrorManager, pvsLibraryPath: this.pvsLibraryPath });
+			const proc: PvsProcess = new PvsProcess(this.pvsPath, {
+				connection, 
+				pvsErrorManager: this.pvsErrorManager, 
+				pvsLibraryPath: this.pvsLibraryPath
+			});
 
 			let serverIsReady: boolean = false;
 			let currentPortAttemptNumber: number = 0;
@@ -2688,7 +2699,8 @@ export class PvsProxy {
 				const success: ProcessCode = await proc.activate({
 					enableNotifications: opt.enableNotifications,
 					webSocketPort: this.webSocketPort,
-					verbose: opt.verbose
+					verbose: opt.verbose,
+					autoLoadPvsPatches: this.autoLoadPvsPatches
 				});
 				console.log(`[${fsUtils.generateTimestamp()}] `+`[pvsProxy] pvs Process activate returned ${success}`);
 				if (success === ProcessCode.PVS_NOT_FOUND) {
@@ -2822,7 +2834,6 @@ export class PvsProxy {
 		const processStatus : ProcessCode = await this.restartPvsServer();
 		const result: boolean = (processStatus === ProcessCode.SUCCESS);
 		return result;
-
 	}
 
 	protected async sendWorkspaceInfo(): Promise<void> {
@@ -2854,7 +2865,11 @@ export class PvsProxy {
 	 * Utility function, restarts the pvs server
 	 * @param opt 
 	 */
-	async restartPvsServer(opt?: { pvsPath?: string, pvsLibraryPath?: string, externalServer?: boolean }): Promise<ProcessCode> {
+	async restartPvsServer(opt?: { 
+		pvsPath?: string, 
+		pvsLibraryPath?: string, 
+		externalServer?: boolean
+	}): Promise<ProcessCode> {
 		opt = opt || {};
 
 		console.log(`[${fsUtils.generateTimestamp()}] `+'[pvs-proxy.restartPvsServer] called');

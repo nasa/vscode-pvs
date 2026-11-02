@@ -38,7 +38,7 @@
 
 import { spawn, ChildProcess, execSync } from 'child_process';
 // note: ./common is a symbolic link. if vscode does not find it, try to restart TS server: CTRL + SHIFT + P to show command palette, and then search for Typescript: Restart TS Server
-import { PvsVersionDescriptor, SimpleConnection, PvsTheory, EvalExpressionRequest, PvsioEvaluatorCommand, PvsIoMode } from './common/serverInterface'
+import { PvsVersionDescriptor, SimpleConnection, PvsTheory, EvalExpressionRequest, PvsioEvaluatorCommand, PvsIoMode, StartPvsIoRequest } from './common/serverInterface'
 import * as path from 'path';
 import * as fsUtils from './common/fsUtils';
 import * as languageUtils from './common/languageUtils';
@@ -173,10 +173,10 @@ class PvsIoProcess {
 
 	/**
 	 * Creates a new pvsio process.
-	 * @param desc Descriptor indicating the pvs file and theory for this pvsio process
+	 * @param req Descriptor indicating the pvs file and theory for this pvsio process
 	 * @returns true if the process has been created; false if the process could not be created.
 	 */
-	async activate (desc: PvsTheory, opt?: {
+	async activate (req: StartPvsIoRequest, opt?: {
 		enableNotifications?: boolean,
 		showBanner?: boolean,
 		workspaceFolders?: WorkspaceFolder[],
@@ -185,7 +185,7 @@ class PvsIoProcess {
 	}): Promise<boolean> {
 		opt = opt || {};
 		this.enableNotifications = !!opt.enableNotifications;
-		this.desc = desc;
+		this.desc = req;
 		this.resetData();
 		forceLocale();
 		this.externalHandlers = {
@@ -198,8 +198,8 @@ class PvsIoProcess {
 				return resolve(true);
 			}
 			const pvsioExecutable = path.join(this.pvsPath, "pvsio");
-			const fname: string = fsUtils.desc2fname(desc);
-			const args: string[] = [ `${fname}@${desc.theoryName}` ];
+			// const fname: string = desc.contextFolder; // fsUtils.desc2fname(desc); -- note: in pvs8.1 pvsio takes a folder name, not the file name
+			const args: string[] = [ `${req.contextFolder}@${req.theoryName}${req.expr ? `:${req.expr}` : ""}` ];
 			// pvsio args
 			let libraries: string[] = [];
 			let external: string[] = this.pvsLibraryPath?.split(":") || [];
@@ -231,7 +231,7 @@ class PvsIoProcess {
 			if (fileExists && !this.pvsioProcess) {
 				console.log(`[${fsUtils.generateTimestamp()}] `+pvsioExecutable + " " + args.join(" "));
 				this.pvsioProcess = spawn(pvsioExecutable, args);
-				// console.dir(this.pvsProcess, { depth: null });
+				// console.dir(this.pvsioProcess, { depth: null });
 				this.pvsioProcess.stdout.setEncoding("utf8");
 				this.pvsioProcess.stderr.setEncoding("utf8");
 				this.pvsioProcess.stdout.on("data", (data: string) => {
@@ -442,24 +442,19 @@ export class PvsIoProxy {
 	/**
 	 * start pvsio programmatically
 	 */
-	async startEvaluator (desc: PvsTheory, opt?: { 
+	async startEvaluator (req: StartPvsIoRequest, opt?: { 
 		pvsLibraryPath?: string, 
 		reuseProcess?: boolean,
 		workspaceFolders?: WorkspaceFolder[]
 	}): Promise<PvsResponse> {
-		const processId: string = languageUtils.desc2id(desc);
+		const processId: string = languageUtils.desc2id(req);
 		if (processId) {
 			opt = opt || {};
 			// try to re-use existing processes
 			const pvsioProcess: PvsIoProcess = opt?.reuseProcess  && this.processRegistry[processId] ?
 				this.processRegistry[processId] 
 					: new PvsIoProcess({ pvsPath: this.pvsPath }, opt, this.connection);
-			const success: boolean = await pvsioProcess.activate({
-				fileName: desc.fileName, 
-				fileExtension: desc.fileExtension,
-				contextFolder: desc.contextFolder,
-				theoryName: desc.theoryName
-			}, {
+			const success: boolean = await pvsioProcess.activate(req, {
 				onExit: () => {
 					console.error("[pvsio-proxy] PVSio process exited.");
 					if (this.processRegistry[processId]) {
@@ -598,24 +593,24 @@ export class PvsIoProxy {
 	 * Evaluate a pvs expression
 	 * @param req 
 	 */
-	async evalExpression (req: EvalExpressionRequest, opt?: {
+	async evalExpression (req: StartPvsIoRequest, opt?: {
 		workspaceFolders?: WorkspaceFolder[],
 		pvsLibraryPath?: string
 	}): Promise<PvsResponse> {
 		opt = opt || {};
 		let response: PvsResponse = await this.startEvaluator(req, { ...opt, reuseProcess: true });
-		if (response && !response.error) {
-			response = await this.evalCommand({
-				contextFolder: req.contextFolder,
-				fileName: req.fileName,
-				fileExtension: req.fileExtension,
-				theoryName: req.theoryName,
-				cmd: req.expr + ";"
-			});
-			if (response?.result?.startsWith("\n==>\n")) {
-				response.result = response.result.replace("\n==>\n", "");
-			}
-		}
+		// if (response && !response.error) {
+		// 	response = await this.evalCommand({
+		// 		contextFolder: req.contextFolder,
+		// 		fileName: req.fileName,
+		// 		fileExtension: req.fileExtension,
+		// 		theoryName: req.theoryName,
+		// 		cmd: req.expr + ";"
+		// 	});
+		// 	if (response?.result?.startsWith("\n==>\n")) {
+		// 		response.result = response.result.replace("\n==>\n", "");
+		// 	}
+		// }
 		return response;
 	}
 }

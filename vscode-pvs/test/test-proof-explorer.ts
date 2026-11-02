@@ -2,9 +2,9 @@ import * as fsUtils from "../server/src/common/fsUtils";
 import { configFile, label, sandboxExamples } from './test.utils';
 import * as path from 'path';
 import { PvsProofExplorer } from "../server/src/providers/pvsProofExplorer";
-import { ProofNodeX, ProofStatus, PvsFormula, PvsProofCommand, /*, SequentDescriptor*/ 
+import { ProofNodeX, ProofStatus, PvsFormula, PvsProofCommand, PvsServerDescriptor,/*, SequentDescriptor*/ 
 PvsProofState} from "../server/src/common/serverInterface";
-import { PvsLanguageServer, PvsServerDescriptor } from "../server/src/pvsLanguageServer";
+import { PvsLanguageServer } from "../server/src/pvsLanguageServer";
 import { PvsResponse, PvsResult } from "../server/src/common/pvs-gui";
 import { expect } from 'chai';
 import { getProofId, PvsProxy } from "../server/src/pvsProxy";
@@ -33,7 +33,7 @@ describe("proof-explorer", () => {
         console.log("\n----------------------");
         console.log("test-proof-explorer");
         console.log("----------------------");
-    });
+    }).timeout(10000);
     after(async () => {
         await server.getPvsProxy().killPvsServer();
         await server.getPvsProxy().killPvsProxy();

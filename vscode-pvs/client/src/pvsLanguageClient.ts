@@ -64,6 +64,7 @@ import { XTermColorTheme } from './common/colorUtils';
 import { getActivePvsEditor, registerDevContainerCommands, setDevContainerConfig, setRuntimeEnvContext } from './utils/vscode-utils';
 import { VSCodePvsFileViewer } from './views/vscodePvsFileViewer';
 import { VSCodePvsPathEvaluator } from './views/vscodePvsPathEvaluator';
+import { McpHttpServer } from './mcpHttpServer';
 
 const server_path: string = path.join('server', 'out', 'pvsLanguageServer.js');
 const AUTOSAVE_INTERVAL: number = 10000; //ms Note: small autosave intervals (e.g., 1sec) create an unwanted scroll effect in the editor (the current line is scrolled to the top)
@@ -111,6 +112,9 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 
 	// package manager
 	protected packageManager: VSCodePvsPackageManager;
+
+	// mcp http server
+	protected mcpHttpServer: McpHttpServer;
 
 	// logger
 	protected logger: VSCodePvsLogger;

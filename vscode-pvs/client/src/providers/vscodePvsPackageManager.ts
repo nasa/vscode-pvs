@@ -196,31 +196,36 @@ export class VSCodePvsPackageManager {
             this.statusBar.showProgress(message, message);
             // show dialog with progress
             await window.withProgress({ location: ProgressLocation.Notification, cancellable: true}, async (progress, token) => {
-                progress.report({ increment: -1, message });
-                token.onCancellationRequested(async () => {
-                    // dispose of the dialog
-                    return;
-                });
-                // send request to the server
-                this.client?.sendRequest(serverRequest.checkForUpdatesWithProgress);
-                this.client?.onNotification(serverRequest.checkForUpdatesWithProgress, async (desc: { 
-                    req: CheckForUpdatesWithProgressRequest, 
-                    res: CheckForUpdatesWithProgressResponse
-                }) => {
-                    if (desc) {
-                        const res: CheckForUpdatesWithProgressResponse = verifyUpdateInfo(desc?.res);
-                        await this.promptNewVersionAvailable({
-                            ...res,
-                            silent: !!opt?.silent
-                        });
-                        this.statusBar.ready();
-                        progress.report({
-                            increment: 100, // all increments must add up to 100
-                            message: res.msg
-                        });
-                    } else {
-                        console.log("[vscode-pvs-package-manager] Warning: PVS updates result is null");
-                    }
+                let resolved: boolean = false;
+                return await new Promise ((resolve, reject) => {
+                    progress.report({ increment: -1, message });
+                    token.onCancellationRequested(async () => {
+                        // dispose of the dialog
+                        if (!resolved) { resolve(true); }
+                        return;
+                    });
+                    // send request to the server
+                    this.client?.sendRequest(serverRequest.checkForUpdatesWithProgress);
+                    this.client?.onNotification(serverRequest.checkForUpdatesWithProgress, async (desc: { 
+                        req: CheckForUpdatesWithProgressRequest, 
+                        res: CheckForUpdatesWithProgressResponse
+                    }) => {
+                        if (!resolved) { resolve(true); }
+                        if (desc) {
+                            const res: CheckForUpdatesWithProgressResponse = verifyUpdateInfo(desc?.res);
+                            await this.promptNewVersionAvailable({
+                                ...res,
+                                silent: !!opt?.silent
+                            });
+                            this.statusBar.ready();
+                            progress.report({
+                                increment: 100, // all increments must add up to 100
+                                message: res.msg
+                            });
+                        } else {
+                            console.log("[vscode-pvs-package-manager] Warning: PVS updates result is null");
+                        }
+                    });
                 });
             });
         }
@@ -412,7 +417,7 @@ export class VSCodePvsPackageManager {
                         // these are the final commands to complete the installation of PVS: create target folder, unzip tgz into target folder, create file with version number
 						this.terminal.log(colorText(`Installing PVS to ${pvsPath}`, PvsColor.blue), { addNewLine: true });
                         const shellCommand: ShellCommand = {
-							cmd: `mkdir -p ${pvsPath} && cd ${baseFolder} && tar -xf ${desc.fname} -C ${baseFolder} && echo ${info?.version} > ${pvsPath}/pvs.version`
+							cmd: `mkdir -p ${pvsPath} && cd ${baseFolder} && tar -xf ${desc.fname} -C ${pvsPath} --strip-components=1 && echo ${info?.version} > ${pvsPath}/pvs.version`
 						};
 						const success: boolean = await this.installWithProgress("PVS", {
 							shellCommand,

@@ -2244,21 +2244,23 @@ export async function saveSummary (fname: string, theoryName: string, summary: s
 
 /**
  * Utility function, creates the command for downloading the list of pvs versions
- * curl -L "https://github.com/SRI-CSL/PVS/releases" | grep -m 1 /SRI-CSL/PVS/tree/pvs8.1-master
- * 
  */
+ // curl -L "https://github.com/SRI-CSL/PVS/releases" | grep -m 1 /SRI-CSL/PVS/tree/pvs8.1-master
+ // curl -L "https://github.com/SRI-CSL/PVS/releases" | grep "https://github.com/SRI-CSL/PVS/releases/expanded_assets" | sed -n 's/.*expanded_assets\/\([^"\/]*\).*/\1/p'
 export const preferredBranch: string = "master";
 export function lsPvsVersions (opt?: { version?: string }): string {
 	const osName: { version?: string, error?: string } = getOs();
 	if (osName && osName.version) {
 		// const preferredVersion: string = opt?.version || "8.1";
-		const shellCommand: ShellCommand = getDownloadCommand(pvs8DownloadUrl + `?q=${preferredBranch}`);
+		const shellCommand: ShellCommand = getDownloadCommand(pvs8DownloadUrl);// + `?q=${preferredBranch}`);
 		if (shellCommand?.cmd) {
 			let lsCommand: string = `${shellCommand.cmd} ${shellCommand.args?.join(" ")}`;
 			if (shellCommand.cmd === "wget") {
 				lsCommand += " -O- "; // this is needed to redirect the output of wget to stdout, otherwise wget will write a file
 			}
-			lsCommand += ` | grep -m 1 /SRI-CSL/PVS/tree/pvs8.1-master | sed -En 's/.*href="\([^"]*\)".*/\\1/p'`;
+			lsCommand += ` | grep "https://github.com/SRI-CSL/PVS/releases/expanded_assets"`;
+			// lsCommand += ` | grep "/SRI-CSL/PVS/tree" | sed -En 's/.*href="([^"]*)".*/\\1/p'`
+			//lsCommand += ` | grep -m 1 /SRI-CSL/PVS/tree/pvs8.1-master | sed -En 's/.*href="\([^"]*\)".*/\\1/p'`;
 			// lsCommand += `| grep -oE '(pvs${preferredVersion}.*\.tgz)\"' `
 			// 	+ `| sed 's/"$//' `
 			// 	+ `| grep ${osName.version} `;
@@ -2280,11 +2282,15 @@ export function parseLsPvsVersions (str: string): PvsDownloadDescriptor[] {
 	if (str) {
 		const res: string = str?.toLocaleString().trim();
 		const elems: string[] = res?.split("\n");
-		const versions: PvsDownloadDescriptor[] = elems?.map((fileName: string) => {
-			const match: RegExpMatchArray = /pvs-?([\d\.\-]+)\-\w+/.exec(fileName);
-			const version: string = (match && match.length > 1) ? match[1].replace(/\-/g,".") : null;
-			const url: string = fileName;//(pvsDownloadUrl.endsWith("/") ? pvsDownloadUrl : pvsDownloadUrl + "/") + fileName;
-			return { url, fileName, version };
+		const versions: PvsDownloadDescriptor[] = elems?.map((url: string) => {
+			// group 1 is pvs version, group 2 is release date
+			const match: RegExpMatchArray = /([\d\.\-]+)-(\d\d\d\d)(\d\d)(\d\d)-/.exec(url);
+			const version: string = (match && match.length > 1) ? match[1] : null;
+			const date: string = (match && match.length > 2) ? new Date(match[2]).toISOString() : null;
+			const match1: RegExpMatchArray = /\/([^\/]+)\/?$/.exec(url);//(pvsDownloadUrl.endsWith("/") ? pvsDownloadUrl : pvsDownloadUrl + "/") + fileName;
+			const fileName: string = match1?.length > 1 ? match1[1] : null;
+			const desc: PvsDownloadDescriptor = { url, fileName, version, date };
+			return desc;
 		});
 		return versions;
 	}
@@ -2822,4 +2828,24 @@ export function compareVersions (v1: string, v2: string): number {
     }
     
     return 0; // Both versions are equal
+}
+
+/**
+ * Utility function, returns the pvs version
+ */
+export function getPvsVersion (pvsPath: string): string {
+	// try to read version file
+	const versionFile: string = path.join(pvsPath, "pvs.version");
+	const versionInVersionFile: string = readFile(versionFile)?.trim();
+	if (versionInVersionFile) {
+		console.log({ version_info: versionInVersionFile });
+		return versionInVersionFile;
+	}
+	// if version file is not available, query pvs executable
+	const pvs: string = path.join(pvsPath, "pvs");
+	execFileSync(pvs, ['--version'])?.toString()?.trim()?.match(/[\d\.]+$/gm);
+	const version_info: string[] = execFileSync(pvs, ['--version'])?.toString()?.trim()?.match(/[\d\.]+$/gm);
+	console.log({ version_info });
+	const ver: string | null = version_info?.length ? version_info[0] : null;
+	return ver;
 }

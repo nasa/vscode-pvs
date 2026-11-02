@@ -8,6 +8,7 @@
 		"sourceMap": true,
 		"types": [],
 		"strictNullChecks": false,
+		"esModuleInterop": true,
 		"typeRoots": [
             "node_modules/@types"
         ]

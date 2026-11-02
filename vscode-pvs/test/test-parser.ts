@@ -19,10 +19,11 @@ describe("pvs-parser", () => {
         const content: { pvsPath: string } = JSON.parse(config);
         // console.log(content);
         const pvsPath: string = content.pvsPath;
-        // log("Activating xmlrpc proxy...");
+        // console.log("Activating proxy...");
         // NOTE: we need to use the lisp interface because the server breaks with parse
         pvsProxy = new PvsProxy(pvsPath, { externalServer: false });
         await pvsProxy?.activate({ debugMode: false, showBanner: false }); // this will also start pvs-server
+        // console.log("Proxy activated!");
 
         // delete pvsbin files and .pvscontext
         await fsUtils.cleanBin(sandboxExamples);
@@ -36,7 +37,7 @@ describe("pvs-parser", () => {
         console.log("\n----------------------");
         console.log("test-parser");
         console.log("----------------------");
-    });
+    }).timeout(10000);
     after(async () => {
         await pvsProxy?.killPvsServer();
         await pvsProxy?.killPvsProxy();

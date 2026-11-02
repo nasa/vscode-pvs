@@ -1,15 +1,15 @@
 import * as fsUtils from "../server/src/common/fsUtils";
 import { PvsResponse } from "../server/src/common/pvs-gui";
 import { PvsProxy } from '../server/src/pvsProxy';
-import { mValue2Examples, configFile, sandboxExamples, pigeonhole } from './test.utils';
+import { configFile, sandboxExamples, pigeonhole, fcuDataEntryExample, label } from './test.utils';
 import { expect } from 'chai';
 import * as path from "path";
 import { commentRegexp, theoremRegexp } from "../server/src/common/languageUtils";
 
 //----------------------------
-//   Test cases for parser
+//   Test cases for pvs workspace utils
 //----------------------------
-describe("pvs-proxy", () => {
+describe("pvs-workspace", () => {
     let pvsProxy: PvsProxy | undefined = undefined;
     before(async () => {
         const config: string = await fsUtils.readFile(configFile);
@@ -57,22 +57,18 @@ describe("pvs-proxy", () => {
         expect(home?.result).to.match(/\/.*/); // path should be absolute, therefore it should start with /
     });
 
-    xit(`can find the correct theory name`, async () => {
+    it(`can find the correct theory name`, async () => {
         // Need to clear-theories, in case rerunning with the same server.
         await pvsProxy?.emptyAllWorkspaces();
 
-        const fname: string = path.join(mValue2Examples, "value.pvs");
+        const fname: string = path.join(fcuDataEntryExample, "FCUDataEntry.pvs");
         const content: string = await fsUtils.readFile(fname);
-        // console.log('content = ', content);
+        console.log('content = ', content);
         let theoryName: string | null = "";
         theoryName = fsUtils.findTheoryName(content, 50);
-        expect(theoryName).to.equal("test");
-        theoryName = fsUtils.findTheoryName(content, 36);
-        expect(theoryName).to.equal("value");
-        theoryName = fsUtils.findTheoryName(content, 12);
-        expect(theoryName).to.equal("HashTable");
-        theoryName = fsUtils.findTheoryName(content, 3);
-        expect(theoryName).to.equal("HashTableType");
+        expect(theoryName).to.equal("FCUDataEntry");
+        theoryName = fsUtils.findTheoryName(content, 148);
+        expect(theoryName).to.equal("constants");
     });
 
     it(`can find swap_injective and pigeonhole lemmas`, async () => {
@@ -96,15 +92,15 @@ describe("pvs-proxy", () => {
             "swap_injective", "pigeonhole"
         ]);
     });
-    // it(`change-context is equivalent to change-workspace`, async () => {
-    // 	label(`change-context is equivalent to change-workspace`);
-    // 	// Need to clear-theories, in case rerunning with the same server.
-    // 	await pvsProxy?.lisp("(clear-theories t)");
+    it(`change-context is equivalent to change-workspace`, async () => {
+    	label(`change-context is equivalent to change-workspace`);
+    	// Need to clear-theories, in case rerunning with the same server.
+    	await pvsProxy?.lisp("(clear-theories t)");
 
-    // 	const home1: PvsResponse | undefined = await pvsProxy?.pvsRequest("change-context", [ "~" ]);
-    // 	const home2: PvsResponse | undefined = await pvsProxy?.changeContext("~");
-    // 	expect(home1.result).toEqual(home2.result);
-    // });
+    	const home1: PvsResponse | undefined = await pvsProxy?.pvsRequest("change-context", [ "~" ]);
+    	const home2: PvsResponse | undefined = await pvsProxy?.changeContext({ contextFolder: "~" });
+    	expect(home1?.result).to.equal(home2?.result);
+    });
 
 });
 

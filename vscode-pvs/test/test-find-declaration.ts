@@ -26,7 +26,7 @@ describe("pvs-proxy", () => {
         console.log("\n----------------------");
         console.log("test-find-declaration");
         console.log("----------------------");
-    });
+    }).timeout(10000);
     after(async () => {
         await pvsProxy?.killPvsServer();
         await pvsProxy?.killPvsProxy();

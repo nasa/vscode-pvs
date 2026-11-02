@@ -283,10 +283,8 @@ export class VSCodePvsStatusBar {
         opt = opt || {};
         opt.trailingNote = opt.trailingNote || "";
         if (this.pvsVersionInfo) {
-            let currentPVSVersion: string = this.pvsVersionInfo["pvs-version"];
-            this.versionInfo.icon("");
-            this.versionInfo.text(`v${currentPVSVersion}`);
-            this.versionInfo.setTooltip(`PVS version: ${currentPVSVersion}`);
+            this.setStatusBarVersionInfo();
+            this.versionInfo.setTooltip(`PVS version: ${this.pvsVersionInfo["pvs-version"]}`);
             let msg: string = `PVS ${this.pvsVersionInfo["pvs-version"]}`;
             let extras: string[] = [];
             if (this.pvsVersionInfo["lisp-version"]) {
@@ -305,8 +303,8 @@ export class VSCodePvsStatusBar {
                 msg += opt.trailingNote;
             }
             if (opt.downloadButtons) {
-                const options: string[] = [ "Reboot PVS", "Show Welcome Screen"];
-                window.showInformationMessage(msg, options[0], options[1]).then((sel: string) => {
+                const options: string[] = [ "Reboot PVS", "Welcome Screen", "Check for Updates"];
+                window.showInformationMessage(msg, options[0], options[1], options[2]).then((sel: string) => {
                     switch (sel) {
                         case options[0]: {
                             commands.executeCommand('vscode-pvs.reboot-pvs');
@@ -314,6 +312,10 @@ export class VSCodePvsStatusBar {
                         }
                         case options[1]: {
                             vscodeUtils.showReleaseNotes();
+                            break;
+                        }
+                        case options[2]: {
+                            commands.executeCommand('vscode-pvs.check-for-updates');
                             break;
                         }
                         default: // do nothing
@@ -325,10 +327,13 @@ export class VSCodePvsStatusBar {
         }
         this.versionInfo.show();
     }
+    setStatusBarVersionInfo (): void {
+        this.versionInfo.icon("");
+        this.versionInfo.text(`PVS ${this.pvsVersionInfo["pvs-version"]}`);
+    }
     showVersionInfo (): void {
         if (this.pvsVersionInfo) {
-            this.versionInfo.icon("");
-            this.versionInfo.text(`PVS ${this.pvsVersionInfo["pvs-version"]}`);
+            this.setStatusBarVersionInfo();
             this.versionInfo.command("vscode-pvs.show-version-dialog");
         }
         this.versionInfo.show();

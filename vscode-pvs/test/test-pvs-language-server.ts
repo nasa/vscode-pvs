@@ -1,8 +1,8 @@
 import * as fsUtils from "../server/src/common/fsUtils";
 import { configFile } from './test.utils';
 import * as path from 'path';
-import { PvsLanguageServer, PvsServerDescriptor } from '../server/src/pvsLanguageServer'
-import { ProofDescriptor, PvsFormula } from "../server/src/common/serverInterface";
+import { PvsLanguageServer } from '../server/src/pvsLanguageServer'
+import { ProofDescriptor, PvsFormula, PvsServerDescriptor } from "../server/src/common/serverInterface";
 import { execSync } from "child_process";
 import { PvsResult } from "../server/src/common/pvs-gui";
 import { expect } from 'chai';
@@ -33,6 +33,7 @@ describe("pvs-language-server", () => {
 		console.log("----------------------");
 	});
 	after(async () => {
+		await server.stopPvsServer();
 	});
 
 	// utility function, quits the prover if the prover status is active @PM: is this function not needed anymore?

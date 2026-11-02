@@ -456,6 +456,9 @@ export declare interface StatusProofChain {
 export declare interface EvalExpressionRequest extends PvsTheory {
 	expr: string;
 }
+export declare interface StartPvsIoRequest extends PvsTheory {
+	expr?: string;
+}
 export type SearchLibrary = "nasalib" | "pvslib" | "prelude";
 export declare interface SearchRequest {
 	searchString: string,
@@ -881,7 +884,7 @@ export declare interface CliGatewayQuit extends CliGatewayQuitEvent {
 
 
 
-export interface PvsDownloadDescriptor { url: string, fileName: string, version: string };
+export interface PvsDownloadDescriptor { url: string, fileName: string, version: string, date?: string };
 export interface NasalibDownloadDescriptor { pvsPath: string };
 
 // useful constants

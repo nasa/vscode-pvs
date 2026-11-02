@@ -376,10 +376,10 @@ export class FormulaItem extends TreeItem {
 			// dark: Uri.file(path.join(__dirname, "..", "..", "..", "icons", "svg-exclamation-mark.svg"))
 			light: Uri.file(path.join(__dirname, "..", "..", "..", "icons", "svg-cross-mark.svg")),
 			dark: Uri.file(path.join(__dirname, "..", "..", "..", "icons", "svg-cross-mark.svg"))
-		} : (icon === utils.icons.snowflake) ? {
+		} : (icon === utils.icons.snowflake || icon === utils.icons.ballotBoxWithCheck) ? {
 			light: Uri.file(path.join(__dirname, "..", "..", "..", "icons", "svg-checkmark-gray.svg")),
 			dark: Uri.file(path.join(__dirname, "..", "..", "..", "icons", "svg-checkmark-gray.svg"))
-		} : (icon === utils.icons.sparkles) ? {
+		} : (icon === utils.icons.sparkles  || icon === utils.icons.ballotBoxWithCheck) ? {
 			// light: Uri.file(path.join(__dirname, "..", "..", "..", "icons", "svg-sparkles-orange.svg")),
 			// dark: Uri.file(path.join(__dirname, "..", "..", "..", "icons", "svg-sparkles.svg"))
 			light: Uri.file(path.join(__dirname, "..", "..", "..", "icons", "svg-cross-mark-gray.svg")),

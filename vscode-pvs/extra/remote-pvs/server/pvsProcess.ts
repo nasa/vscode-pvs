@@ -87,7 +87,7 @@ export class PvsProcess {
             return ProcessCode.PVS_NOT_FOUND;
         }
 
-        return this.startPvsProcess(pvs, args);
+        return await this.startPvsProcess(pvs, args);
     }
 
     private async startPvsProcess(pvs: string, args: string[]): Promise<ProcessCode> {
@@ -98,7 +98,7 @@ export class PvsProcess {
 
         this.setupProcessListeners();
 
-        return this.waitForPvsConfirmation();
+        return await this.waitForPvsConfirmation();
     }
 
     private setupProcessListeners(): void {

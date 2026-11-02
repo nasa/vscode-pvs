@@ -1,4 +1,9 @@
 ## ChangeLog
+### 1.0.70 (2026.11.01)
+- Added infrastructure for MCP server
+- Improved installation wizard
+- Minor bug fixes and code cleanup
+
 ### 1.0.69 (2026.10.07)
 - Added capability to automatically check for new versions of PVS
 - Added pretty-print-expanded codelense for datatypes and co-datatypes
