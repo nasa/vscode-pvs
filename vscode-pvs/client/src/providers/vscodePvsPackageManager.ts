@@ -201,7 +201,7 @@ export class VSCodePvsPackageManager {
                     progress.report({ increment: -1, message });
                     token.onCancellationRequested(async () => {
                         // dispose of the dialog
-                        if (!resolved) { resolve(true); }
+                        if (!resolved) { resolved = true; resolve(true); }
                         return;
                     });
                     // send request to the server
@@ -210,7 +210,7 @@ export class VSCodePvsPackageManager {
                         req: CheckForUpdatesWithProgressRequest, 
                         res: CheckForUpdatesWithProgressResponse
                     }) => {
-                        if (!resolved) { resolve(true); }
+                        if (!resolved) { resolved = true; resolve(true); }
                         if (desc) {
                             const res: CheckForUpdatesWithProgressResponse = verifyUpdateInfo(desc?.res);
                             await this.promptNewVersionAvailable({
