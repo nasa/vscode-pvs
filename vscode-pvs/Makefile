@@ -59,10 +59,10 @@ vsix:
 	make release
 
 publish:
-	node_modules/@vscode/vsce/vsce publish
+	node_modules/@vscode/vsce/vsce publish --follow-symlinks
 
 package:
-	node_modules/@vscode/vsce/vsce package
+	node_modules/@vscode/vsce/vsce package --follow-symlinks
 
 install-tsc:
 	cd server && npm install typescript
