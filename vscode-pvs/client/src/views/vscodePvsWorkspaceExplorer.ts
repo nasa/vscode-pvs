@@ -53,7 +53,7 @@ import * as fsUtils from '../common/fsUtils';
 import * as utils from '../common/languageUtils';
 import { Explorer, VSCodePvsProofExplorer } from './vscodePvsProofExplorer';
 import * as vscodeUtils from '../utils/vscode-utils';
-import { getActivePvsFile } from '../utils/vscode-utils';
+import { getActivePvsEditor, getActivePvsFile } from '../utils/vscode-utils';
 
 //-- files
 class PvsFileItem extends TreeItem {
@@ -981,14 +981,14 @@ export class VSCodePvsWorkspaceExplorer extends Explorer { //implements TreeData
 	/**
 	 * Updates information about a given pvs context
 	 */
-	updateContextFolder (desc: PvsContextDescriptor, opt?: { tccDescriptor?: boolean, theoriesFromActiveFile?: boolean }): void {
+	updateContextFolder (desc: PvsContextDescriptor, opt?: { tccDescriptor?: boolean, theoriesFromActiveFile?: boolean, activeFile?: PvsFile }): void {
 		if (desc?.contextFolder) {
 			// const theoriesFromActiveFile: boolean = vscodeUtils.getConfigurationFlag("pvs.pvsWorkspaceTheoriesFromActiveFile");
 			if (opt?.theoriesFromActiveFile) {
 				// slim down the descriptor and keep only the theories from the active file
 				const activePvsFile: TextDocument = getActivePvsFile();
-				if (activePvsFile) {
-					const activeDesc: PvsFile = fsUtils.fname2desc(activePvsFile?.fileName || this.activeFile);
+				const activeDesc: PvsFile = fsUtils.fname2desc(activePvsFile?.fileName || this.activeFile) || opt?.activeFile;
+				if (activeDesc) {
 					// sanity check
 					if (activeDesc?.contextFolder === desc.contextFolder) {
 						activeDesc.fileExtension = ".pvs"; // we force the .pvs extension because the editor could be open on a .summary file

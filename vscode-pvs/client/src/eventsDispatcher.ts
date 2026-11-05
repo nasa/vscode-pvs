@@ -297,7 +297,11 @@ export class EventsDispatcher {
             }
         }) => {
             if (this.workspaceExplorer && desc?.response) {
-                this.workspaceExplorer.updateContextFolder(desc.response, { tccDescriptor: true, theoriesFromActiveFile: this.showTheoriesFromActiveFile });
+                this.workspaceExplorer.updateContextFolder(desc.response, { 
+                    tccDescriptor: true, 
+                    theoriesFromActiveFile: this.showTheoriesFromActiveFile,
+                    activeFile: desc.args
+                });
             }
         });
         this.client.onRequest(serverRequest.showTccs, (desc: { 

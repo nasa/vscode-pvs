@@ -210,20 +210,23 @@ export class VSCodePvsPackageManager {
                         req: CheckForUpdatesWithProgressRequest, 
                         res: CheckForUpdatesWithProgressResponse
                     }) => {
-                        if (!resolved) { resolved = true; resolve(true); }
-                        if (desc) {
-                            const res: CheckForUpdatesWithProgressResponse = verifyUpdateInfo(desc?.res);
-                            await this.promptNewVersionAvailable({
-                                ...res,
-                                silent: !!opt?.silent
-                            });
-                            this.statusBar.ready();
-                            progress.report({
-                                increment: 100, // all increments must add up to 100
-                                message: res.msg
-                            });
-                        } else {
-                            console.log("[vscode-pvs-package-manager] Warning: PVS updates result is null");
+                        if (!resolved) { 
+                            resolved = true;
+                            resolve(true);
+                            if (desc) {
+                                const res: CheckForUpdatesWithProgressResponse = verifyUpdateInfo(desc?.res);
+                                await this.promptNewVersionAvailable({
+                                    ...res,
+                                    silent: !!opt?.silent
+                                });
+                                this.statusBar.ready();
+                                progress.report({
+                                    increment: 100, // all increments must add up to 100
+                                    message: res.msg
+                                });
+                            } else {
+                                console.log("[vscode-pvs-package-manager] Warning: PVS updates result is null");
+                            }
                         }
                     });
                 });
