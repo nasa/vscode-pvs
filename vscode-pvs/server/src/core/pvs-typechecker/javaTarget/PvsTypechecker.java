@@ -193,7 +193,7 @@ public class PvsTypechecker extends PvsParser {
         protected TypecheckerRules rules;
 
         PvsTypecheckerListener (BufferedTokenStream tokens, String ifname, TypecheckErrorListener tel) {
-            super(tokens, ifname);
+            super(tokens, ifname, false);
             rules = new TypecheckerRules(tel, this.context);
         }
 

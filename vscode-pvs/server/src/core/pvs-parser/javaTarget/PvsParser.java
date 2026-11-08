@@ -592,11 +592,9 @@ public class PvsParser {
         for (int a = 0; a < args.length; a++) {
             if (args[a].equals("--test") || args[a].equals("-test")) {
                 test = true;
-            }
-            // else if (args[a].equals("--outline") || args[a].equals("-outline") || args[a].equals("-decls")) {
-            //     outlineRequest = true;
-            // } 
-            else {
+            } else if (args[a].equals("--outline") || args[a].equals("-outline") || args[a].equals("-decls")) {
+                outlineRequest = true;
+            } else {
                 ifname = args[a];
                 iflist.add(args[a]);
             }
