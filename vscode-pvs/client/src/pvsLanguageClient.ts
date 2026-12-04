@@ -113,7 +113,7 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 	// package manager
 	protected packageManager: VSCodePvsPackageManager;
 
-	// mcp http server
+	// mcp http server - how to test the server: npx @modelcontextprotocol/inspector --server-url http://localhost:23457/mcp --transport http
 	protected mcpHttpServer: McpHttpServer;
 
 	// logger
@@ -357,6 +357,18 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 				this.workspaceExplorer.setMode(theoriesFromActiveFile ? WorkspaceMode.theoriesFromActiveFile : WorkspaceMode.theoriesFromActiveContext);
 				this.workspaceExplorer.setActivePvsFile(fname);
 			}
+
+			if (event.affectsConfiguration("pvs.experimental.mcp")) {
+				const mcpIsEnabled: boolean = vscodeUtils.getConfigurationFlag("pvs.experimental.mcp");
+				if (mcpIsEnabled) {
+					this.mcpHttpServer = mcpIsEnabled && !this.mcpHttpServer ? new McpHttpServer(this.eventsDispatcher) : this.mcpHttpServer;
+					console.log("[pvs-language-client] Starting MCP server...");
+					this.mcpHttpServer.start();
+				} else {
+					console.log("[pvs-language-client] Stopping MCP server...");
+					this.mcpHttpServer?.stop();
+				}
+			}
 		}, null, this.context.subscriptions);
 
 		// onDidRenameFiles is emitted when a file is renamed
@@ -505,6 +517,14 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 				pathEvaluator: this.pathEvaluator
 			});
 			this.eventsDispatcher.activate(context);
+			(this.xterm as any).setEventsDispatcher(this.eventsDispatcher);
+
+			const mcpIsEnabled: boolean = vscodeUtils.getConfigurationFlag("pvs.experimental.mcp");
+			if (mcpIsEnabled) {
+				this.mcpHttpServer = new McpHttpServer(this.eventsDispatcher);
+				console.log("[pvs-language-client] Starting MCP server...");
+				this.mcpHttpServer.start();
+			}
 			
 			// add default container file to appopriate path in globalStorage if it doesn't exist and add commands for devcontainer
 			try{
@@ -607,6 +627,7 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 	 * Client stop function
 	 */
 	async stop (): Promise<void> {
+		this.mcpHttpServer?.stop();
 		if (this.client) {
 			this.client.sendRequest(serverRequest.stopPvsServer);
 			await this.client.stop();

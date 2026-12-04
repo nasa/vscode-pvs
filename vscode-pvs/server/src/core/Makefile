@@ -46,7 +46,7 @@ pvs-parser: download
 
 pvs-parser-javascript: download
 	# generating javascript target
-	@java -jar lib/$(ANTLR) -Dlanguage=JavaScript PvsLanguage.g4 -o ./pvs-parser/javascriptTarget/out
+	@java -jar lib/$(ANTLR) -Dlanguage=JavaScript -visitor PvsLanguage.g4 -o ./pvs-parser/javascriptTarget/out
 	# completing installation in core/lib
 	@mkdir -p ../../out/core/lib/js
 	cp pvs-parser/javascriptTarget/out/*.* ../../out/core/lib/js
@@ -59,12 +59,12 @@ pvs-parser-javascript: download
 
 pvs-parser-typescript: download
 	# generating typescript target
-	@java -jar lib/$(ANTLR) -Dlanguage=TypeScript PvsLanguage.g4 -o ./pvs-parser/typescriptTarget/out
+	@java -jar lib/$(ANTLR) -Dlanguage=TypeScript -visitor PvsLanguage.g4 -o ./pvs-parser/typescriptTarget/out
 	# completing installation in core/lib
-	@mkdir -p ../../out/core/lib
-	cp pvs-parser/typescriptTarget/out/*.js ../../out/core/lib/
+	#@mkdir -p ../../out/core/lib
+	#cp pvs-parser/typescriptTarget/out/*.js ../../out/core/lib/
 	# installing dependencies
-	cd ../../out/core/lib/ && npm install antlr4
+	#cd ../../out/core/lib/ && npm install antlr4
 	# testing parser
 	#cd ../../out/core/lib && java -jar PvsParser.jar ../../../test/sandbox/sq.pvs -test
 	#cd ../../out/core/lib && java -jar PvsParser.jar ../../../src/core/examples/test.pvs
