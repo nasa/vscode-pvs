@@ -2457,7 +2457,7 @@ export class PvsProxy {
 	 * Loads pvs version information
 	 */
 	async loadPvsVersionInfo(): Promise<PvsVersionDescriptor | null> {
-		let pvsVersion: string = fsUtils.getPvsVersion(this.pvsPath);;
+		const pvsVersion: string = fsUtils.getPvsVersion(this.pvsPath);
 		let lispVersion: string = undefined;
 		let nasaLibVersion: string = undefined;
 		let pvsLibPaths: string[] = undefined;

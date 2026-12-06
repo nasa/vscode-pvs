@@ -293,10 +293,13 @@ export class PvsPackageManager {
         const dnl: { versions: string[] } = await PvsPackageManager.listDownloadableVersions()
         console.log(dnl);
         if (dnl?.versions?.length) {
-            const regex: RegExp = new RegExp(`-(\\d\\d\\d\\d)(\\d\\d)(\\d\\d)-`); // YYYYmmdd
-            const match: RegExpMatchArray = regex.exec(dnl.versions[0]);
-            if (match?.length > 3) {
-                const dateNewVersion: Date = new Date(+match[1], +match[2] - 1, +match[3]);
+            const regexDate: RegExp = new RegExp(`-(\\d\\d\\d\\d)(\\d\\d)(\\d\\d)-`); // YYYYmmdd
+            const regexVersion: RegExp = new RegExp(`(?<=pvs)[\\d\\.]+`); // pvsx.y.z
+            const matchDate: RegExpMatchArray = regexDate.exec(dnl.versions[0]);
+            const matchVersion: RegExpMatchArray = regexVersion.exec(dnl.versions[0]);
+            if (matchDate?.length > 3) {
+                const dateNewVersion: Date = new Date(+matchDate[1], +matchDate[2] - 1, +matchDate[3]);
+                const pvsNewVersion: string = matchVersion[0];
                 // if (pvsMetaInfo) {
                     console.log("[pvs-package-manager] Date of latest stable PVS version: " + dateNewVersion);
                     // this is a workaround for now, there is a mismatch between the date indicated 
@@ -308,6 +311,7 @@ export class PvsPackageManager {
                         // console.log("[pvs-package-manager] New PVS version available to download!");
                         console.log(dnl.versions[0]);
                         return {
+                            "pvs-version": pvsNewVersion,
                             "stable-url": dnl.versions[0], 
                             "stable-date": dateNewVersion.toDateString(),
                             "pvs-build-date": dateCurrentVersion.toDateString()

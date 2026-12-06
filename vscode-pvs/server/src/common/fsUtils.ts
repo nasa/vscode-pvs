@@ -2795,7 +2795,7 @@ export function verifyUpdateInfo (desc: CheckForUpdatesWithProgressResponse): Ch
 	const dd: number = (desc && desc["stable-url"] && desc["stable-date"]) ?
 		diff(new Date(desc["stable-date"]), new Date(desc["pvs-build-date"]))
 		: NaN;
-	const msg: string = dd > N_DAYS ? `New PVS version released on ${desc["stable-date"]}\n\n Would you like to install the new version?` 
+	const msg: string = dd > N_DAYS ? `New PVS version ${desc['pvs-version']} released on ${desc["stable-date"]}\n\n Would you like to install the new version?` 
 		: -dd > N_DAYS ? "Your PVS version is newer than the latest stable!"
 		: isFinite(dd) ? "Your PVS is up to date!"
 		: "Unable to check for PVS updates, please try again later";

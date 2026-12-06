@@ -518,13 +518,6 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 			});
 			this.eventsDispatcher.activate(context);
 			(this.xterm as any).setEventsDispatcher(this.eventsDispatcher);
-
-			const mcpIsEnabled: boolean = vscodeUtils.getConfigurationFlag("pvs.experimental.mcp");
-			if (mcpIsEnabled) {
-				this.mcpHttpServer = new McpHttpServer(this.eventsDispatcher);
-				console.log("[pvs-language-client] Starting MCP server...");
-				this.mcpHttpServer.start();
-			}
 			
 			// add default container file to appopriate path in globalStorage if it doesn't exist and add commands for devcontainer
 			try{
@@ -606,10 +599,23 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 				// activate codelens
 				// vscodeUtils.activateCodeLens();
 
+				// active MCP server
+				setTimeout (() => {
+					const mcpIsEnabled: boolean = vscodeUtils.getConfigurationFlag("pvs.experimental.mcp");
+					if (mcpIsEnabled) {
+						this.mcpHttpServer = new McpHttpServer(this.eventsDispatcher);
+						console.log("[pvs-language-client] Starting MCP server...");
+						this.mcpHttpServer.start();
+					}
+				}, 1000);
+
 				// check for PVS updates
 				setTimeout (() => {
-					this.packageManager.checkForUpdatesWithProgress({ statusBarOnly: true });
-				}, 500);
+					const checkForUpdates: boolean = vscodeUtils.getConfigurationFlag("pvs.checkForUpdates");
+					if (checkForUpdates) {
+						this.packageManager.checkForUpdatesWithProgress({ statusBarOnly: true });
+					}
+				}, 1500);
 
 			});
 			this.client.onRequest("update-token", (token: string) => {

@@ -708,9 +708,10 @@ export interface ListVersionsWithProgressResponse {
 export interface CheckForUpdatesWithProgressRequest {
 };
 export interface CheckForUpdatesWithProgressResponse {
-	"stable-url": string, // url of the downloadable version of PVS
-	"stable-date": string, // date of the downloadable version of PVS
-	"pvs-build-date": string, // date of the installed version of PVS
+	"pvs-version": string, // version of the downloadable PVS binaries
+	"stable-url": string, // url of the downloadable PVS binaries
+	"stable-date": string, // date of the downloadable PVS binaries
+	"pvs-build-date": string, // date of the installed PVS binaries
 	msg?: string, // optional message
 	action?: "update" | "none", // optional flag indicating whether the provided response is valid
 	silent?: boolean // flag for suppressing notifications when no updates are available

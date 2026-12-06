@@ -240,7 +240,9 @@ export class VSCodePvsPackageManager {
     async promptNewVersionAvailable (desc: CheckForUpdatesWithProgressResponse | null): Promise<void> {
         if (desc && desc["stable-url"] && desc["stable-date"] && desc.action === "update") {
             const yesNo: string[] = [ "Yes", "No" ];
-            const msg: string = desc.msg || `New version of PVS released on ${desc["stable-date"]}. \n\nCurrent PVS installation is dated ${desc["pvs-build-date"]} \n\nInstall the new version?`;
+            const pvsPath: string = vscodeUtils.getConfiguration("pvs.path");
+            const currentVersion: string | null = fsUtils.getPvsVersion(pvsPath);
+            const msg: string = desc.msg || `New PVS version ${desc["pvs-version"]} released on ${desc["stable-date"]}. \n\nPVS ${currentVersion} installed on this system is dated ${desc["pvs-build-date"]} \n\nInstall the new version?`;
             const ans: string = await window.showInformationMessage(msg, { modal: true }, yesNo[0])
             if (ans === yesNo[0]) {
                 // install new version
