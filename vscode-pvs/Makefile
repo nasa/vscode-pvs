@@ -74,6 +74,9 @@ install-vsce:
 vsce:
 	node_modules/@vscode/vsce/vsce package
 
+install-prod: install-tsc
+	npm install --omit=dev
+
 install: install-tsc
 	npm install
 

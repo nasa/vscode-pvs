@@ -209,7 +209,7 @@ export class PvsPackageManager {
         };
         connection?.sendNotification(serverRequest.listVersionsWithProgress, { req, res });
         try {
-            const ls: { versions: string[] } = await PvsPackageManager.listDownloadableVersions();
+            const ls: { versions: string[] } = await PvsPackageManager.listDownloadableVersions({ dev: req?.dev });
             if (ls.versions?.length) {
                 const res: DownloadWithProgressResponse = {
                     progressInfo: true,
@@ -232,12 +232,12 @@ export class PvsPackageManager {
     /**
      * Utility function, returns the list of downloadable PVS versions
      */
-    static async listDownloadableVersions (command?: string): Promise<{ versions: string[] }> {
+    static async listDownloadableVersions (opt?: { command?: string, dev?: boolean }): Promise<{ versions: string[] }> {
         // get assets
         // curl -L "https://github.com/SRI-CSL/PVS/releases?q=master" | grep -m 1 /SRI-CSL/PVS/tree/pvs8.1-master | sed -En 's/.*href="([^"]*)".*/\\1/p'
         // curl -L "https://github.com/SRI-CSL/PVS/releases" | grep "/SRI-CSL/PVS/tree" | sed -En 's/.*href="([^"]*)".*/\1/p' 
         // curl -L "https://github.com/SRI-CSL/PVS/releases" | grep "https://github.com/SRI-CSL/PVS/releases/expanded_assets" | sed -n 's/.*expanded_assets\/\([^"\/]*\).*/\1/p'
-        const cmd: string = command || fsUtils.lsPvsVersions({ version: "8.1" });
+        const cmd: string = opt?.command || fsUtils.lsPvsVersions();
         try {
             console.log(`[pvs-package-manager] Executing '${cmd}'`);
             const assets: string[] = execSync(cmd)?.toLocaleString()?.trim()?.split("\n")?.filter((asset: string) => {
@@ -247,7 +247,7 @@ export class PvsPackageManager {
                 const url: RegExpExecArray = /\bsrc\s*=\s*(["'])(.*?)\1/.exec(asset);
                 return url[2];
             }).filter((asset: string) => {
-                return !asset.includes("-dev"); // exclude development versions
+                return opt?.dev ? asset.includes("-dev") : !asset.includes("-dev"); // exclude development versions
             });
             if (assets?.length) {
                 // get downloadable files for the most recent asset

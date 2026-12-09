@@ -308,10 +308,10 @@ export class VSCodePvsPackageManager {
     /**
      * Installation wizard for PVS -- this is the main method for the installation of PVS
      */
-    async pvsInstallationWizard (opt?: { msg?: string, update?: boolean, preferDefaultFolder?: boolean, force?: boolean }): Promise<boolean> {
+    async pvsInstallationWizard (opt?: { msg?: string, update?: boolean, preferDefaultFolder?: boolean, force?: boolean, dev?: boolean }): Promise<boolean> {
         opt = opt || {};
-        let label: string = opt.msg || `PVS Installation Wizard`;
-        let detail: string = undefined;
+        let label: string = opt.msg || `${opt?.dev ? "PVS DEV Binaries Installation" : "PVS Installation Wizard"}`;
+        let detail: string = "";
 
         if(label.search('\n') > -1){
             const splitteMsg = label.split('\n');
@@ -326,7 +326,7 @@ export class VSCodePvsPackageManager {
         do {
             askAgain = false;
 
-            item = await window.showInformationMessage(label, { detail: detail, 
+            item = await window.showInformationMessage(label, { detail, 
                 modal: true }, 
                 this.messages.completeInstallationLater,
                 opt.update ? this.messages.updatePvs : this.messages.downloadPvs, 
@@ -399,8 +399,8 @@ export class VSCodePvsPackageManager {
 						: vscodeUtils.getConfiguration("pvs.path");
             let baseFolder: string = fsUtils.tildeExpansion(userDefinedInstallationFolder) || fsUtils.getContextFolder(pvsPath) || defaultInstallationFolder;
 
-			// const info: { version: string, url: string } = { version: this.DEFAULT_PVS_VERSION, url: "https://github.com/SRI-CSL/PVS" }; //await this.listPvsVersionsWithProgress();
-			const info: { version: string, url: string } = await this.listPvsVersionsWithProgress();
+            // const info: { version: string, url: string } = { version: this.DEFAULT_PVS_VERSION, url: "https://github.com/SRI-CSL/PVS" }; //await this.listPvsVersionsWithProgress();
+			const info: { version: string, url: string } = await this.listPvsVersionsWithProgress({ dev: !!opt?.dev });
 			if (info?.version && info?.url) {
 				// download and install pvs
 				const desc: { fname: string } = await this.downloadWithProgress("PVS", {
@@ -558,13 +558,14 @@ export class VSCodePvsPackageManager {
     /**
      * Utility function, returns the list of available pvs versions on the sri repository that are compatible with vscode-pvs
      */
-    protected async listPvsVersionsWithProgress (): Promise<{ version: string, url: string }> {
-        let message: string = `Checking PVS versions from ${pvs8Url}`;
+    protected async listPvsVersionsWithProgress (opt?: { dev?: boolean }): Promise<{ version: string, url: string }> {
+        let message: string = `Checking PVS versions from ${pvs8Url}${opt?.dev ? " (DEV binaries)" : " (Stable binaries)"}`;
         await this.createTerminal(message);
         this.terminal.log(colorText(message, PvsColor.blue), { addNewLine: true });
         
         // request list of versions -- this is useful in future implementation, e.g., to let the user choose a version when multiple versions are available
-        this.client.sendRequest(serverRequest.listVersionsWithProgress);
+        const req: ListVersionsWithProgressRequest = { dev: !!opt?.dev };
+        this.client.sendRequest(serverRequest.listVersionsWithProgress, req);
         const lsResponse: string = await new Promise<string> ((resolve, reject) => {
             this.client.onNotification(serverRequest.listVersionsWithProgress, async (ans: {
                 req: ListVersionsWithProgressRequest, 

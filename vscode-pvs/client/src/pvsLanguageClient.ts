@@ -65,6 +65,7 @@ import { getActivePvsEditor, registerDevContainerCommands, setDevContainerConfig
 import { VSCodePvsFileViewer } from './views/vscodePvsFileViewer';
 import { VSCodePvsPathEvaluator } from './views/vscodePvsPathEvaluator';
 import { McpHttpServer } from './mcpHttpServer';
+import { DEFAULT_MCP_SERVER_PORT, VSCODE_PVS_MCP_KEY, VSCODE_PVS_MCP_SERVER_PORT_KEY } from './common/mcpUtils';
 
 const server_path: string = path.join('server', 'out', 'pvsLanguageServer.js');
 const AUTOSAVE_INTERVAL: number = 10000; //ms Note: small autosave intervals (e.g., 1sec) create an unwanted scroll effect in the editor (the current line is scrolled to the top)
@@ -113,7 +114,7 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 	// package manager
 	protected packageManager: VSCodePvsPackageManager;
 
-	// mcp http server - how to test the server: npx @modelcontextprotocol/inspector --server-url http://localhost:23457/mcp --transport http
+	// mcp http server - how to test the server: npx @modelcontextprotocol/inspector --server-url http://localhost:2222/mcp --transport http
 	protected mcpHttpServer: McpHttpServer;
 
 	// logger
@@ -358,15 +359,27 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 				this.workspaceExplorer.setActivePvsFile(fname);
 			}
 
-			if (event.affectsConfiguration("pvs.experimental.mcp")) {
-				const mcpIsEnabled: boolean = vscodeUtils.getConfigurationFlag("pvs.experimental.mcp");
+			if (event.affectsConfiguration(VSCODE_PVS_MCP_KEY)) {
+				const mcpIsEnabled: boolean = vscodeUtils.getConfigurationFlag(VSCODE_PVS_MCP_KEY);
 				if (mcpIsEnabled) {
 					this.mcpHttpServer = mcpIsEnabled && !this.mcpHttpServer ? new McpHttpServer(this.eventsDispatcher) : this.mcpHttpServer;
-					console.log("[pvs-language-client] Starting MCP server...");
-					this.mcpHttpServer.start();
+					let mcpPort = vscodeUtils.getConfigurationValue(VSCODE_PVS_MCP_SERVER_PORT_KEY) || DEFAULT_MCP_SERVER_PORT;
+					console.log(`[pvs-language-client] Starting MCP server on port ${mcpPort}...`);
+					this.mcpHttpServer.start(mcpPort);
 				} else {
 					console.log("[pvs-language-client] Stopping MCP server...");
 					this.mcpHttpServer?.stop();
+				}
+			}
+
+			if (event.affectsConfiguration(VSCODE_PVS_MCP_SERVER_PORT_KEY)) {
+				if (this.mcpHttpServer.isRunning()) {
+					// restart mcp server
+					this.mcpHttpServer = !this.mcpHttpServer ? new McpHttpServer(this.eventsDispatcher) : this.mcpHttpServer;
+					let mcpPort = vscodeUtils.getConfigurationValue(VSCODE_PVS_MCP_SERVER_PORT_KEY) || DEFAULT_MCP_SERVER_PORT;
+					console.log(`[pvs-language-client] ReStarting MCP server on port ${mcpPort}...`);
+					this.mcpHttpServer.stop();
+					this.mcpHttpServer.start(mcpPort);
 				}
 			}
 		}, null, this.context.subscriptions);
@@ -517,7 +530,7 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 				pathEvaluator: this.pathEvaluator
 			});
 			this.eventsDispatcher.activate(context);
-			(this.xterm as any).setEventsDispatcher(this.eventsDispatcher);
+			this.xterm?.setEventsDispatcher(this.eventsDispatcher);
 			
 			// add default container file to appopriate path in globalStorage if it doesn't exist and add commands for devcontainer
 			try{
@@ -601,11 +614,12 @@ export class PvsLanguageClient { //implements vscode.Disposable {
 
 				// active MCP server
 				setTimeout (() => {
-					const mcpIsEnabled: boolean = vscodeUtils.getConfigurationFlag("pvs.experimental.mcp");
+					const mcpIsEnabled: boolean = vscodeUtils.getConfigurationFlag(VSCODE_PVS_MCP_KEY);
 					if (mcpIsEnabled) {
 						this.mcpHttpServer = new McpHttpServer(this.eventsDispatcher);
-						console.log("[pvs-language-client] Starting MCP server...");
-						this.mcpHttpServer.start();
+						let mcpPort = vscodeUtils.getConfigurationValue(VSCODE_PVS_MCP_SERVER_PORT_KEY) || DEFAULT_MCP_SERVER_PORT;
+						console.log(`[pvs-language-client] Starting MCP server on port ${mcpPort}...`);
+						this.mcpHttpServer.start(mcpPort);
 					}
 				}, 1000);
 

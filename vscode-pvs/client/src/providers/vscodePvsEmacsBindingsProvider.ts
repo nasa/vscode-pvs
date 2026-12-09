@@ -89,6 +89,7 @@ const cmds: string[] = [
 	"reset-pvs",
 	"install-pvs",
 	"reinstall-pvs", // equivalent to install-pvs
+	"install-pvs-dev",
 	"install-nasalib",
 	"reinstall-nasalib", // equivalent to install-nasalib
 	"reset-pvs-library-path",
@@ -122,7 +123,10 @@ const cmds: string[] = [
 
 	"pvs2c",
 
-	"discharge-matching-tccs"
+	"discharge-matching-tccs",
+
+	"mcp-start", // start MCP server
+	"mcp-stop" // stop MCP server
 ];
 
 export class VSCodePvsEmacsBindingsProvider {
@@ -324,6 +328,10 @@ export class VSCodePvsEmacsBindingsProvider {
 					commands.executeCommand('vscode-pvs.install-pvs');
 					break;
 				}
+				case "install-pvs-dev": {
+					commands.executeCommand('vscode-pvs.install-pvs-dev');
+					break;
+				}
 				case "install-nasalib":
 				case "reinstall-nasalib": {
 					commands.executeCommand('vscode-pvs.install-nasalib');
@@ -385,6 +393,14 @@ export class VSCodePvsEmacsBindingsProvider {
 				}
 				case "discharge-matching-tccs": {
 					commands.executeCommand('vscode-pvs.discharge-matching-tccs', desc);
+					break;
+				}
+				case "mcp-start": {
+					commands.executeCommand('vscode-pvs.mcp-start');
+					break;
+				}
+				case "mcp-stop": {
+					commands.executeCommand('vscode-pvs.mcp-stop');
 					break;
 				}
 				default: {

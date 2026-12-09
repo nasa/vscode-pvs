@@ -965,7 +965,7 @@ export class PvsProxy {
 			}
 			return this.pvsServerProcessStatus;
 		}
-		console.log(`[${fsUtils.generateTimestamp()}] `+`[pvs-proxy.activate] this.webSocket ${this.webSocket}`);
+		// console.log(`[${fsUtils.generateTimestamp()}] `+`[pvs-proxy.activate] this.webSocket ${this.webSocket}`);
 		this.pvsErrorManager = opt.pvsErrorManager;
 		this.showBanner = (opt.showBanner === undefined) ? true : opt.showBanner;
 		this.debugMode = !!opt.debugMode;

@@ -698,6 +698,7 @@ export interface DownloadWithProgressResponse {
 	stdErr?: string
 };
 export interface ListVersionsWithProgressRequest {
+	dev?: boolean // true if we are looking for the DEV binaries, false for Stable binaries
 };
 export interface ListVersionsWithProgressResponse {
 	versions?: string[],

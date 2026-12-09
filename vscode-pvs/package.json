@@ -1,7 +1,7 @@
 {
 	"name": "vscode-pvs8",
 	"description": "Integrates the PVS theorem proving system into Visual Studio Code",
-	"version": "1.0.70",
+	"version": "1.0.71-alpha",
 	"author": "NASA LaRC Formal Methods Team",
 	"displayName": "PVS-8",
 	"icon": "icons/pvs-icon-alt.png",
@@ -141,6 +141,11 @@
 						"type": "boolean",
 						"default": false,
 						"description": "Enables MCP server (default: false)"
+					},
+					"pvs.experimental.mcpPort": {
+						"type": "number",
+						"default": 2222,
+						"description": "Port for the MCP Server (default: 2222)"
 					},
 					"pvs.settings.authorKey": {
 						"type": "string",
@@ -2142,7 +2147,7 @@
 		"@types/vscode": "^1.76.0",
 		"@typescript-eslint/eslint-plugin": "^8.61.0",
 		"@typescript-eslint/parser": "^8.61.0",
-		"@vscode/vsce": "^4.1.0",
+		"@vscode/vsce": "^4.1.1",
 		"assert": "^2.1.0",
 		"chai": "^6.2.2",
 		"eslint": "^10.8.0",

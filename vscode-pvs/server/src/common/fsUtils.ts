@@ -2248,7 +2248,7 @@ export async function saveSummary (fname: string, theoryName: string, summary: s
  // curl -L "https://github.com/SRI-CSL/PVS/releases" | grep -m 1 /SRI-CSL/PVS/tree/pvs8.1-master
  // curl -L "https://github.com/SRI-CSL/PVS/releases" | grep "https://github.com/SRI-CSL/PVS/releases/expanded_assets" | sed -n 's/.*expanded_assets\/\([^"\/]*\).*/\1/p'
 export const preferredBranch: string = "master";
-export function lsPvsVersions (opt?: { version?: string }): string {
+export function lsPvsVersions (/*opt?: { version?: string }*/): string {
 	const osName: { version?: string, error?: string } = getOs();
 	if (osName && osName.version) {
 		// const preferredVersion: string = opt?.version || "8.1";
@@ -2284,7 +2284,7 @@ export function parseLsPvsVersions (str: string): PvsDownloadDescriptor[] {
 		const elems: string[] = res?.split("\n");
 		const versions: PvsDownloadDescriptor[] = elems?.map((url: string) => {
 			// group 1 is pvs version, group 2 is release date
-			const match: RegExpMatchArray = /([\d\.\-]+)-(\d\d\d\d)(\d\d)(\d\d)-/.exec(url);
+			const match: RegExpMatchArray = /([\d\.\-dev]+)-(\d\d\d\d)(\d\d)(\d\d)-/.exec(url);
 			const version: string = (match && match.length > 1) ? match[1] : null;
 			const date: string = (match && match.length > 2) ? new Date(match[2]).toISOString() : null;
 			const match1: RegExpMatchArray = /\/([^\/]+)\/?$/.exec(url);//(pvsDownloadUrl.endsWith("/") ? pvsDownloadUrl : pvsDownloadUrl + "/") + fileName;
