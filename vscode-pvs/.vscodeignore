@@ -58,7 +58,6 @@
 **/node_modules/denodeify
 **/node_modules/glob
 **/node_modules/fs.realpath
-**/node_modules/inflight
 **/node_modules/path-is-absolute
 **/node_modules/leven
 **/node_modules/lodash
