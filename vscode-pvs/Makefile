@@ -166,7 +166,9 @@ audit:
 	-cd client && npm audit fix
 	-cd server && npm audit fix
 	-cd extra/xterm-pvs && npm audit fix
-	-cd extra/pvs-doc && npm audit fix
+	-cd extra/pvs-doc/pvs2html && npm audit fix
+	-cd extra/pvs-doc/pvs2latex && npm audit fix
+	-cd extra/remote-pvs && npm audit fix
 	@echo "\033[0;32m** Done with auditing! **\033[0m"
 
 examples:
